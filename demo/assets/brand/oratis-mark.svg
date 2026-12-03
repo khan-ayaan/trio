@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Oratis</title>
+  <defs>
+    <mask id="o" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#fff"/>
+      <rect x="27" y="27" width="22" height="22" rx="7" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#o)">
+    <rect x="4" y="4" width="44" height="44" rx="12" fill="#0F766E"/>
+    <rect x="10" y="10" width="44" height="44" rx="12" fill="#18181B"/>
+    <rect x="16" y="16" width="44" height="44" rx="12" fill="#0F766E"/>
+  </g>
+</svg>

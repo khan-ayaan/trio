@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trio Slides: UI proposals</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; font: 15px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; background: #F4F1EA; color: #1B1B1F; }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1 { font: 600 28px/1.2 Georgia, serif; margin: 0 0 8px; }
+  p.lead { margin: 0 0 32px; color: #55534D; max-width: 60ch; }
+  ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+  li { background: #fff; border: 1px solid #DDD8CC; border-radius: 6px; padding: 20px 24px; }
+  li h2 { margin: 0 0 4px; font-size: 18px; }
+  li h2 a { color: inherit; }
+  li h2 a:focus-visible { outline: 2px solid #1B1B1F; outline-offset: 3px; }
+  li p { margin: 0 0 8px; color: #3F3D38; }
+  li ul { margin: 0; padding-left: 18px; color: #55534D; font-size: 14px; }
+  .tag { font-size: 13px; color: #6B685F; margin-left: 8px; font-weight: 400; }
+  footer { margin-top: 32px; font-size: 14px; color: #6B685F; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Trio Slides: three UI proposals</h1>
+  <p class="lead">Same deck, same features, three different designs. Nothing edits for real yet: menus, tabs, dialogs and the presenter view open so you can feel the layout. Tell me per proposal what you like and what you don't, and mix freely ("ribbon from A, inspector from B").</p>
+  <ol>
+    <li>
+      <h2><a href="a-ribbon.html">A. Familiar ribbon</a><span class="tag">for people coming from office software</span></h2>
+      <p>Tabs with a ribbon toolbar, slide list on the left, notes under the slide, status bar with zoom.</p>
+      <ul>
+        <li>Click the ribbon tabs (Home, Insert, Design ...) and the "Shape format" tab.</li>
+        <li>Insert, then Chart, opens the chart dialog. Present's arrow opens Presenter view.</li>
+      </ul>
+    </li>
+    <li>
+      <h2><a href="b-pro.html">B. Pro dark tool</a><span class="tag">for designers and keyboard users</span></h2>
+      <p>Dark UI, tool strip on top, Slides/Layers panel, a precise inspector with numbers on the right.</p>
+      <ul>
+        <li>Press Ctrl+K for the command palette. Switch the inspector between the selected box and Slide.</li>
+        <li>Chart tool opens the chart dialog. Present's arrow opens Presenter view.</li>
+      </ul>
+    </li>
+    <li>
+      <h2><a href="c-simple.html">C. Simple for anyone</a><span class="tag">for students, teachers, occasional users</span></h2>
+      <p>Big labelled "Add" buttons, a floating format bar on the selected text, themes and transitions as cards.</p>
+      <ul>
+        <li>Try Shape, Chart and "+ New slide" (layout picker).</li>
+        <li>Present's arrow opens Presenter view.</li>
+      </ul>
+    </li>
+  </ol>
+  <footer>Each page is one self-contained HTML file. Built by agy from Claude's briefs, checked by Claude.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trio Slides — Q3 review.slides</title>
+<style>
+  :root {
+    --bg-bar: #F1F5F9;
+    --bg-panel: #FFFFFF;
+    --bg-stage: #E2E8F0;
+    --bg-hover: #E2E8F0;
+    --bg-active: #CBD5E1;
+    --border: #CBD5E1;
+    --border-subtle: #E2E8F0;
+    --text: #0F172A;
+    --text-muted: #475569;
+    --text-subtle: #64748B;
+    --accent: #0F766E;
+    --accent-hover: #115E59;
+    --accent-soft: #E6F4F2;
+    --accent-tint-border: #99F6E4;
+    --shadow-float: 0 8px 24px rgba(15, 23, 42, 0.14), 0 1px 4px rgba(15, 23, 42, 0.08);
+    --zoom: 1;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    overflow: hidden;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--text);
+    background: var(--bg-stage);
+    user-select: none;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: 13px;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: 4px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .ico {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  .ico-lg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* Title Bar */
+  .title-bar {
+    height: 38px;
+    background: var(--bg-bar);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .title-left, .title-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding-right: 4px;
+  }
+
+  .brand-name {
+    font-weight: 650;
+    font-size: 13px;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .v-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+
+  .doc-name {
+    font-weight: 600;
+    color: var(--text);
+    padding: 0 4px;
+  }
+
+  .doc-pill {
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 8px;
+  }
+
+  /* Standard Buttons */
+  .btn-sm {
+    height: 32px;
+    min-width: 32px;
+    padding: 0 7px;
+    border-radius: 4px;
+    color: var(--text);
+    background: transparent;
+  }
+
+  .btn-sm.icon-only {
+    width: 32px;
+    padding: 0;
+  }
+
+  .btn-sm:hover { background: var(--bg-hover); }
+  .btn-sm:active { background: var(--bg-active); }
+
+  .btn-sm[aria-pressed="true"],
+  .btn-sm.is-active {
+    background: var(--accent-soft);
+    border-color: var(--accent-tint-border);
+    color: var(--accent);
+  }
+
+  .btn-outline {
+    height: 32px;
+    padding: 0 10px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+  }
+
+  .btn-outline:hover { background: var(--bg-hover); }
+  .btn-outline:active { background: var(--bg-active); }
+
+  .split-btn {
+    display: inline-flex;
+    align-items: stretch;
+    height: 32px;
+    border-radius: 4px;
+    overflow: visible;
+  }
+
+  .btn-primary {
+    height: 32px;
+    padding: 0 11px;
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: #FFFFFF;
+    font-weight: 600;
+    border-radius: 4px;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .split-main {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .split-caret {
+    width: 26px;
+    padding: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  /* Ribbon Tabs & Panels */
+  .ribbon-wrap {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .tab-strip {
+    height: 32px;
+    background: var(--bg-bar);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: flex-end;
+    padding: 0 10px;
+    gap: 2px;
+  }
+
+  .tab-btn {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 4px 4px 0 0;
+    border: 1px solid transparent;
+    border-bottom: none;
+    color: var(--text-muted);
+    font-weight: 500;
+    position: relative;
+  }
+
+  .tab-btn:hover {
+    color: var(--text);
+    background: var(--bg-hover);
+  }
+
+  .tab-btn[aria-selected="true"] {
+    background: var(--bg-panel);
+    color: var(--accent);
+    font-weight: 600;
+    border-color: var(--border-subtle);
+  }
+
+  .tab-btn[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .tab-btn.tab-context {
+    margin-left: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent-tint-border);
+    border-top: 2px solid var(--accent);
+  }
+
+  .tab-btn.tab-context[aria-selected="true"] {
+    background: var(--bg-panel);
+    border-color: var(--accent-tint-border);
+    border-top: 2px solid var(--accent);
+  }
+
+  .tab-btn.tab-context[hidden] { display: none; }
+
+  .ribbon-panel {
+    height: 88px;
+    padding: 6px 10px 4px;
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .ribbon-panel[hidden] { display: none; }
+
+  .r-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0 8px 0 4px;
+    border-right: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+  }
+
+  .r-group:last-child { border-right: none; }
+
+  .r-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 64px;
+  }
+
+  .r-label {
+    font-size: 11px;
+    color: var(--text-subtle);
+    text-align: center;
+    line-height: 14px;
+    margin-top: 2px;
+  }
+
+  .btn-lg {
+    height: 64px;
+    min-width: 50px;
+    padding: 5px 8px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 1.15;
+    color: var(--text);
+  }
+
+  .btn-lg:hover { background: var(--bg-hover); }
+  .btn-lg:active { background: var(--bg-active); }
+
+  .btn-lg[aria-pressed="true"],
+  .btn-lg.is-active {
+    background: var(--accent-soft);
+    border-color: var(--accent-tint-border);
+    color: var(--accent);
+  }
+
+  .r-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 64px;
+    gap: 0;
+  }
+
+  .r-row {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 32px;
+  }
+
+  .r-grid2 {
+    display: grid;
+    grid-template-columns: 32px 32px;
+    grid-template-rows: 32px 32px;
+    gap: 0 2px;
+    height: 64px;
+  }
+
+  .r-select {
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-panel);
+    padding: 0 6px;
+    font-size: 12.5px;
+    color: var(--text);
+  }
+
+  .r-select:hover { border-color: var(--text-subtle); }
+
+  .r-num-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .r-num-input {
+    width: 48px;
+    height: 26px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0 5px;
+    font-size: 12px;
+    background: var(--bg-panel);
+  }
+
+  .swatch-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .theme-card {
+    height: 64px;
+    width: 82px;
+    padding: 5px 6px;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    font-size: 11.5px;
+  }
+
+  .theme-card:hover { background: var(--bg-hover); }
+  .theme-card.is-active {
+    border: 2px solid var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .theme-preview {
+    width: 100%;
+    height: 34px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .theme-bar { width: 4px; height: 22px; border-radius: 1px; }
+  .theme-lines { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .theme-lines span { height: 3px; border-radius: 1px; display: block; }
+
+  /* Workspace */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  /* Thumbnails Sidebar */
+  .thumb-rail {
+    width: 210px;
+    background: var(--bg-bar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .rail-head {
+    height: 38px;
+    padding: 0 8px 0 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .rail-title {
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .rail-actions { display: flex; align-items: center; gap: 2px; }
+
+  .thumb-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px 8px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .thumb-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+  }
+
+  .thumb-item:hover { background: var(--bg-hover); }
+
+  .thumb-item[aria-selected="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent-tint-border);
+  }
+
+  .thumb-meta {
+    width: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding-top: 2px;
+    flex-shrink: 0;
+    color: var(--text-subtle);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .thumb-item[aria-selected="true"] .thumb-meta { color: var(--accent); }
+
+  .thumb-mini {
+    flex: 1;
+    aspect-ratio: 16 / 9;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 6px 7px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  .thumb-item[aria-selected="true"] .thumb-mini {
+    border: 2px solid var(--accent);
+  }
+
+  .tm-t { height: 4px; width: 72%; background: #334155; border-radius: 1px; }
+  .tm-t-teal { height: 4px; width: 65%; background: var(--accent); border-radius: 1px; }
+  .tm-l { height: 2.5px; width: 88%; background: #94A3B8; border-radius: 1px; }
+  .tm-l-sm { height: 2.5px; width: 56%; background: #CBD5E1; border-radius: 1px; }
+  .tm-split { display: flex; gap: 4px; align-items: center; margin-top: 2px; }
+  .tm-col { flex: 1; display: flex; flex-direction: column; gap: 2.5px; }
+  .tm-box { width: 38%; height: 24px; background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 2px; }
+  .tm-bars { display: flex; align-items: flex-end; gap: 4px; height: 24px; padding-top: 3px; }
+  .tm-bars span { flex: 1; background: var(--accent); border-radius: 1px 1px 0 0; }
+  .tm-tbl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5px; margin-top: 2px; }
+  .tm-tbl span { height: 4px; background: #CBD5E1; }
+  .tm-tbl span.hdr { background: var(--accent); }
+
+  .rail-hint {
+    height: 26px;
+    border-top: 1px solid var(--border-subtle);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-subtle);
+    flex-shrink: 0;
+  }
+
+  /* Center Stage + Notes */
+  .center-pane {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stage {
+    flex: 1;
+    min-height: 0;
+    background: var(--bg-stage);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    padding: 16px 24px;
+  }
+
+  .stage.is-sorter {
+    align-items: flex-start;
+    padding: 20px;
+  }
+
+  .slide-canvas {
+    width: 736px;
+    height: 414px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    position: relative;
+    flex-shrink: 0;
+    transform: scale(var(--zoom, 1));
+    transform-origin: center center;
+    overflow: hidden;
+  }
+
+  .grid-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .slide-canvas.has-grid .grid-overlay { display: block; }
+
+  /* Subtle non-gradient theme variants */
+  .slide-canvas[data-theme="slate"] { background-color: #F8FAFC; }
+  .slide-canvas[data-theme="paper"] { background-color: #FFFFFF; border-color: #94A3B8; }
+  .slide-canvas[data-theme="navy"] { background-color: #0F172A; color: #F8FAFC; }
+  .slide-canvas[data-theme="navy"] .s-body,
+  .slide-canvas[data-theme="navy"] .s-sub,
+  .slide-canvas[data-theme="navy"] td { color: #CBD5E1; }
+  .slide-canvas[data-theme="navy"] .s-title { color: #FFFFFF; }
+  .slide-canvas[data-theme="navy"] .img-placeholder { background: #1E293B; border-color: #475569; color: #CBD5E1; }
+  .slide-canvas[data-theme="navy"] th { background: #1E293B; color: #F8FAFC; }
+
+  @keyframes slideFade { from { opacity: 0.2; } to { opacity: 1; } }
+  @keyframes slideZoom { from { opacity: 0.3; transform: scale(calc(var(--zoom, 1) * 0.94)); } to { opacity: 1; transform: scale(var(--zoom, 1)); } }
+  .slide-canvas.anim-fade { animation: slideFade 0.5s ease; }
+  .slide-canvas.anim-zoom { animation: slideZoom 0.5s ease; }
+
+  .slide-view {
+    position: absolute;
+    inset: 0;
+    padding: 32px 48px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .slide-view[hidden] { display: none; }
+
+  .slide-foot {
+    position: absolute;
+    left: 48px;
+    right: 48px;
+    bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-subtle);
+  }
+
+  .s-accent-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    background: var(--accent);
+  }
+
+  /* Selectable Box with 8 resize handles + rotation handle */
+  .selectable {
+    position: relative;
+    padding: 6px 10px;
+    margin: 4px -10px 14px;
+    border: 1.5px solid transparent;
+    cursor: text;
+  }
+
+  .selectable.is-selected {
+    border-color: var(--accent);
+    background: rgba(15, 118, 110, 0.03);
+  }
+
+  .sel-handle {
+    display: none;
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: #FFFFFF;
+    border: 1.5px solid var(--accent);
+  }
+
+  .selectable.is-selected .sel-handle,
+  .selectable.is-selected .rot-stem,
+  .selectable.is-selected .rot-knob {
+    display: block;
+  }
+
+  .h-nw { top: -5px; left: -5px; cursor: nwse-resize; }
+  .h-n  { top: -5px; left: calc(50% - 4px); cursor: ns-resize; }
+  .h-ne { top: -5px; right: -5px; cursor: nesw-resize; }
+  .h-e  { top: calc(50% - 4px); right: -5px; cursor: ew-resize; }
+  .h-se { bottom: -5px; right: -5px; cursor: nwse-resize; }
+  .h-s  { bottom: -5px; left: calc(50% - 4px); cursor: ns-resize; }
+  .h-sw { bottom: -5px; left: -5px; cursor: nesw-resize; }
+  .h-w  { top: calc(50% - 4px); left: -5px; cursor: ew-resize; }
+
+  .rot-stem {
+    display: none;
+    position: absolute;
+    left: calc(50% - 0.75px);
+    top: -19px;
+    width: 1.5px;
+    height: 14px;
+    background: var(--accent);
+  }
+
+  .rot-knob {
+    display: none;
+    position: absolute;
+    left: calc(50% - 5px);
+    top: -27px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 1.5px solid var(--accent);
+    cursor: grab;
+  }
+
+  .s-title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .s-sub {
+    margin: 8px 0 0;
+    font-size: 16px;
+    color: var(--text-muted);
+  }
+
+  .s-grid-2 {
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 24px;
+    align-items: center;
+    flex: 1;
+    padding-bottom: 18px;
+  }
+
+  .s-bullets {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--text);
+  }
+
+  .s-bullets strong { color: var(--accent); font-weight: 650; }
+
+  .img-placeholder {
+    height: 214px;
+    background: #F8FAFC;
+    border: 1.5px dashed #94A3B8;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .s-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 13.5px;
+  }
+
+  .s-table th, .s-table td {
+    border: 1px solid var(--border);
+    padding: 11px 14px;
+    text-align: left;
+  }
+
+  .s-table th {
+    background: var(--bg-bar);
+    color: var(--text);
+    font-weight: 650;
+  }
+
+  .s-table td.num, .s-table th.num { text-align: right; }
+  .s-table td.pos { color: var(--accent); font-weight: 600; }
+
+  .s-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 8px;
+    flex: 1;
+    padding-bottom: 24px;
+  }
+
+  .s-card {
+    background: #F8FAFC;
+    border: 1px solid var(--border-subtle);
+    border-top: 3px solid var(--accent);
+    border-radius: 4px;
+    padding: 16px 18px;
+  }
+
+  .s-card h3 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    color: var(--text);
+  }
+
+  .s-card ul {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+  }
+
+  /* Slide Sorter View */
+  .sorter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 240px);
+    gap: 18px;
+  }
+
+  .sorter-grid[hidden] { display: none; }
+
+  .sorter-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+  }
+
+  .sorter-card.is-selected { border: 2px solid var(--accent); background: var(--accent-soft); }
+
+  /* Resizable Speaker Notes */
+  .notes-splitter {
+    height: 7px;
+    background: var(--bg-bar);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: ns-resize;
+    flex-shrink: 0;
+  }
+
+  .notes-splitter-grip {
+    width: 36px;
+    height: 2px;
+    border-top: 1px solid #94A3B8;
+    border-bottom: 1px solid #94A3B8;
+  }
+
+  .notes-pane {
+    height: 92px;
+    min-height: 52px;
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    padding: 6px 14px 8px;
+    flex-shrink: 0;
+  }
+
+  .notes-pane[hidden], .notes-splitter[hidden] { display: none; }
+
+  .notes-head {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+
+  .notes-input {
+    flex: 1;
+    width: 100%;
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    padding: 6px 8px;
+    resize: none;
+    line-height: 1.4;
+    background: var(--bg-panel);
+    color: var(--text);
+  }
+
+  /* Bottom Status Bar */
+  .status-bar {
+    height: 28px;
+    background: var(--bg-bar);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .status-left, .status-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-btn {
+    height: 22px;
+    padding: 0 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    border-radius: 3px;
+  }
+
+  .status-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .status-btn[aria-pressed="true"],
+  .status-btn.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .zoom-slider {
+    width: 96px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Floating Menus & Popovers */
+  .floating-menu, .popover {
+    position: fixed;
+    z-index: 60;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: var(--shadow-float);
+    padding: 4px;
+    min-width: 184px;
+  }
+
+  .floating-menu[hidden], .popover[hidden] { display: none; }
+
+  .menu-item {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    justify-content: flex-start;
+    border-radius: 4px;
+    color: var(--text);
+  }
+
+  .menu-item:hover { background: var(--bg-hover); }
+
+  .menu-sep {
+    height: 1px;
+    background: var(--border-subtle);
+    margin: 4px 0;
+  }
+
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 24px);
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .swatch-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .tbl-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 22px);
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .tbl-cell {
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--border);
+    background: var(--bg-bar);
+    border-radius: 2px;
+  }
+
+  .tbl-cell.is-lit { background: var(--accent-soft); border-color: var(--accent); }
+
+  /* Dialogs & Presenter Overlay */
+  .dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(15, 23, 42, 0.42);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .dialog-backdrop[hidden] { display: none; }
+
+  .dialog-card {
+    width: 620px;
+    max-width: 100%;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow-float);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .dialog-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .dialog-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
+
+  .dialog-body {
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .chart-types { display: flex; gap: 6px; margin-bottom: 12px; }
+
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th, .data-table td {
+    border: 1px solid var(--border);
+    padding: 4px 6px;
+    font-size: 12px;
+    text-align: left;
+  }
+  .data-table th { background: var(--bg-bar); }
+  .data-table input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 2px;
+    font-size: 12px;
+  }
+
+  .preview-box {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #F8FAFC;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dialog-foot {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: var(--bg-bar);
+  }
+
+  /* Presenter View */
+  .presenter-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #0F172A;
+    color: #F8FAFC;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .presenter-overlay[hidden] { display: none; }
+
+  .pres-bar {
+    height: 46px;
+    background: #1E293B;
+    border-bottom: 1px solid #334155;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .pres-controls { display: flex; align-items: center; gap: 10px; }
+
+  .pres-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 4px;
+    background: #334155;
+    color: #F8FAFC;
+    border: 1px solid #475569;
+  }
+
+  .pres-btn:hover { background: #475569; }
+  .pres-end { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .pres-end:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+  .pres-main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .pres-panel {
+    background: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  .pres-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #94A3B8;
+    font-weight: 600;
+  }
+
+  .pres-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .pres-slide-box {
+    width: 100%;
+    max-width: 720px;
+    aspect-ratio: 16 / 9;
+    background: #FFFFFF;
+    color: var(--text);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pres-right {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+  }
+
+  .pres-notes-text {
+    font-size: 16px;
+    line-height: 1.55;
+    color: #E2E8F0;
+    margin: 0;
+    overflow-y: auto;
+  }
+
+  .pres-timer {
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    font-size: 15px;
+    color: #99F6E4;
+  }
+</style>
+</head>
+<body>
+
+<!-- Inline SVG Symbol Sprite (1.5px stroke) -->
+<svg hidden aria-hidden="true" style="display:none">
+  <symbol id="i-undo" viewBox="0 0 20 20"><path d="M4 8h8a4 4 0 1 1 0 8H9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 5L4 8l3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 20 20"><path d="M16 8H8a4 4 0 1 0 0 8h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 5l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6 4.5l10 5.5-10 5.5V4.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 20 20"><path d="M6 8l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-export" viewBox="0 0 20 20"><path d="M10 3v9m0-9l-3.5 3.5M10 3l3.5 3.5M4 13v3a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 20 20"><path d="M5 3.5l10 7.2-4.5.9-2.2 4.4L5 3.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-text" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.5 8h7M10 8v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-rect" viewBox="0 0 20 20"><rect x="3.5" y="5" width="13" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-oval" viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="6.5" ry="5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-line" viewBox="0 0 20 20"><path d="M4 16L16 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 16L16 4m-5.5 0H16v5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-fill" viewBox="0 0 20 20"><path d="M4 11l6-6 5 5-6 6H4v-5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 14.5c0 1-.8 1.8-1.5 1.8s-1.5-.8-1.5-1.8 1.5-2.5 1.5-2.5 1.5 1.5 1.5 2.5z" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-stroke" viewBox="0 0 20 20"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/></symbol>
+  <symbol id="i-bold" viewBox="0 0 20 20"><path d="M6.5 4.5h4.5a2.5 2.5 0 0 1 0 5H6.5v-5zm0 5h5a2.75 2.75 0 0 1 0 5.5h-5v-5.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-italic" viewBox="0 0 20 20"><path d="M9 4.5h5M6 15.5h5M11.5 4.5l-3 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-under" viewBox="0 0 20 20"><path d="M6.5 4.5v5a3.5 3.5 0 0 0 7 0v-5M5 16h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-al-l" viewBox="0 0 20 20"><path d="M3.5 5h13M3.5 8.5h8.5M3.5 12h12M3.5 15.5h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-al-c" viewBox="0 0 20 20"><path d="M3.5 5h13M5.8 8.5h8.4M4 12h12M6.5 15.5h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-al-r" viewBox="0 0 20 20"><path d="M3.5 5h13M8 8.5h8.5M4.5 12h12M9.5 15.5h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-bullets" viewBox="0 0 20 20"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5M4.5 5.5h.5M4.5 10h.5M4.5 14.5h.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 20 20"><rect x="3.5" y="3.5" width="8.5" height="8.5" rx="1" fill="#FFFFFF" stroke="currentColor" stroke-width="1.5"/><path d="M12 8h4.5v8.5H8V12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bwd" viewBox="0 0 20 20"><rect x="8" y="8" width="8.5" height="8.5" rx="1" fill="#FFFFFF" stroke="currentColor" stroke-width="1.5"/><path d="M8 12H3.5V3.5H12V8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-align-obj" viewBox="0 0 20 20"><path d="M3.5 3.5v13M6.5 6h9v3h-9zm0 5h6v3h-6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-dup" viewBox="0 0 20 20"><rect x="3.5" y="6.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 6.5v-2a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-2" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-del" viewBox="0 0 20 20"><path d="M4.5 6h11M8 6V4h4v2M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 20 20"><rect x="4.5" y="4.5" width="11" height="12.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 4.5v-1.5h5v1.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-slide-add" viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 7.5v5M7.5 10h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-layout" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 8.5h14M9.5 8.5V16" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="7.5" cy="8" r="1.2" fill="currentColor"/><path d="M4 14l4-3.5 3 2.5 2.5-2 2.5 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-table" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 8h14M3 12h14M8.5 4v12M13 4v12" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 20 20"><path d="M3.5 16h13M5.5 16V10.5M10 16V6M14.5 16V8.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3.5V10h6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trans" viewBox="0 0 20 20"><rect x="3" y="4.5" width="9" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 10h5m-2-2.5L17.5 10 15 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 20 20"><rect x="3.5" y="4" width="13" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 11.5h13M6.5 14h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 20 20"><rect x="3.5" y="4" width="5.5" height="4.5" rx=".8" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="4" width="5.5" height="4.5" rx=".8" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3.5" y="11" width="5.5" height="4.5" rx=".8" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="11" width="5.5" height="4.5" rx=".8" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-pres" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="9.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 16.5h6M10 13.5v3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 20 20"><circle cx="7.5" cy="5.5" r="1" fill="currentColor"/><circle cx="12.5" cy="5.5" r="1" fill="currentColor"/><circle cx="7.5" cy="10" r="1" fill="currentColor"/><circle cx="12.5" cy="10" r="1" fill="currentColor"/><circle cx="7.5" cy="14.5" r="1" fill="currentColor"/><circle cx="12.5" cy="14.5" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 20 20"><path d="M5 10h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 5v10M5 10h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 20 20"><path d="M5.5 5.5l9 9m0-9l-9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 20 20"><path d="M12.5 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 20 20"><path d="M7.5 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="app-shell">
+  <!-- Slim Title Bar -->
+  <header class="title-bar">
+    <div class="title-left">
+      <div class="brand">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <rect x="2" y="3" width="8" height="12" rx="1.5" fill="#0F766E"/>
+          <rect x="7" y="5" width="6" height="8" rx="1.2" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5"/>
+          <rect x="11" y="7" width="5" height="4" rx="1" fill="#0F766E"/>
+        </svg>
+        <span class="brand-name">Trio Slides</span>
+      </div>
+      <span class="v-sep" aria-hidden="true"></span>
+      <button type="button" class="btn-sm icon-only" aria-label="Undo" data-status="Undid last action"><svg class="ico"><use href="#i-undo"/></svg></button>
+      <button type="button" class="btn-sm icon-only" aria-label="Redo" data-status="Redid action"><svg class="ico"><use href="#i-redo"/></svg></button>
+      <span class="v-sep" aria-hidden="true"></span>
+      <span class="doc-name">Q3 review.slides</span>
+      <span class="doc-pill">Local file &middot; Saved</span>
+    </div>
+    <div class="title-right">
+      <button type="button" class="btn-outline" data-menu="menu-export" aria-haspopup="menu" aria-expanded="false">
+        <svg class="ico"><use href="#i-export"/></svg>
+        <span>Export</span>
+        <svg class="ico"><use href="#i-chev"/></svg>
+      </button>
+      <div class="split-btn">
+        <button type="button" class="btn-primary split-main" id="btn-present-now">
+          <svg class="ico"><use href="#i-play"/></svg>
+          <span>Present</span>
+        </button>
+        <button type="button" class="btn-primary split-caret" aria-label="Present options" data-menu="menu-present" aria-haspopup="menu" aria-expanded="false">
+          <svg class="ico"><use href="#i-chev"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tabbed Ribbon -->
+  <nav class="ribbon-wrap" aria-label="Ribbon">
+    <div class="tab-strip" role="tablist">
+      <button type="button" role="tab" class="tab-btn" id="tab-home" aria-controls="panel-home" aria-selected="false">Home</button>
+      <button type="button" role="tab" class="tab-btn" id="tab-insert" aria-controls="panel-insert" aria-selected="false">Insert</button>
+      <button type="button" role="tab" class="tab-btn" id="tab-design" aria-controls="panel-design" aria-selected="false">Design</button>
+      <button type="button" role="tab" class="tab-btn" id="tab-transitions" aria-controls="panel-transitions" aria-selected="false">Transitions</button>
+      <button type="button" role="tab" class="tab-btn" id="tab-slideshow" aria-controls="panel-slideshow" aria-selected="false">Slide Show</button>
+      <button type="button" role="tab" class="tab-btn" id="tab-view" aria-controls="panel-view" aria-selected="false">View</button>
+      <button type="button" role="tab" class="tab-btn tab-context" id="tab-shape" aria-controls="panel-shape" aria-selected="true">Shape format</button>
+    </div>
+
+    <!-- Panel: Shape format (contextual, selected on load) -->
+    <div class="ribbon-panel" role="tabpanel" id="panel-shape" aria-labelledby="tab-shape">
+      <div class="r-group">
+        <div class="r-controls">
+          <div class="r-col">
+            <button type="button" class="btn-sm is-active" aria-pressed="true" data-tool="select"><svg class="ico"><use href="#i-cursor"/></svg><span>Select</span></button>
+            <button type="button" class="btn-sm" data-tool="text"><svg class="ico"><use href="#i-text"/></svg><span>Text box</span></button>
+          </div>
+          <div class="r-grid2">
+            <button type="button" class="btn-sm icon-only" aria-label="Insert rectangle" data-status="Rectangle tool active"><svg class="ico"><use href="#i-rect"/></svg></button>
+            <button type="button" class="btn-sm icon-only" aria-label="Insert ellipse" data-status="Ellipse tool active"><svg class="ico"><use href="#i-oval"/></svg></button>
+            <button type="button" class="btn-sm icon-only" aria-label="Insert line" data-status="Line tool active"><svg class="ico"><use href="#i-line"/></svg></button>
+            <button type="button" class="btn-sm icon-only" aria-label="Insert arrow" data-status="Arrow tool active"><svg class="ico"><use href="#i-arrow"/></svg></button>
+          </div>
+        </div>
+        <div class="r-label">Tools</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-menu="popover-fill" aria-haspopup="true"><svg class="ico ico-lg"><use href="#i-fill"/></svg><span>Fill</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-menu="popover-stroke" aria-haspopup="true"><svg class="ico"><use href="#i-stroke"/></svg><span>Stroke</span><span class="swatch-dot" id="dot-stroke" style="background:#0F766E"></span></button>
+            <select class="r-select" aria-label="Stroke weight" data-status="Stroke weight updated">
+              <option>None</option><option>1 pt</option><option selected>1.5 pt</option><option>2 pt</option>
+            </select>
+          </div>
+        </div>
+        <div class="r-label">Shape Style</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <div class="r-col">
+            <div class="r-row">
+              <select class="r-select" aria-label="Font family" style="width:118px" data-status="Font updated">
+                <option selected>System Sans</option><option>Segoe UI</option><option>Roboto</option><option>Monospace</option>
+              </select>
+              <select class="r-select" aria-label="Font size" style="width:58px" data-status="Font size updated">
+                <option>18</option><option>24</option><option selected>28</option><option>36</option><option>44</option>
+              </select>
+              <button type="button" class="btn-sm" aria-label="Text colour" data-menu="popover-color"><span class="swatch-dot" id="dot-color" style="background:#0F172A"></span><svg class="ico"><use href="#i-chev"/></svg></button>
+            </div>
+            <div class="r-row">
+              <button type="button" class="btn-sm icon-only" aria-label="Bold" aria-pressed="true" data-toggle><svg class="ico"><use href="#i-bold"/></svg></button>
+              <button type="button" class="btn-sm icon-only" aria-label="Italic" aria-pressed="false" data-toggle><svg class="ico"><use href="#i-italic"/></svg></button>
+              <button type="button" class="btn-sm icon-only" aria-label="Underline" aria-pressed="false" data-toggle><svg class="ico"><use href="#i-under"/></svg></button>
+              <span class="v-sep" aria-hidden="true"></span>
+              <button type="button" class="btn-sm icon-only" aria-label="Align left" aria-pressed="true" data-align-btn="left"><svg class="ico"><use href="#i-al-l"/></svg></button>
+              <button type="button" class="btn-sm icon-only" aria-label="Align center" aria-pressed="false" data-align-btn="center"><svg class="ico"><use href="#i-al-c"/></svg></button>
+              <button type="button" class="btn-sm icon-only" aria-label="Align right" aria-pressed="false" data-align-btn="right"><svg class="ico"><use href="#i-al-r"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="r-label">Typography</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <div class="r-col">
+            <div class="r-row">
+              <label class="r-num-field">X <input class="r-num-input" type="number" value="48" aria-label="X position"></label>
+              <label class="r-num-field">Y <input class="r-num-input" type="number" value="32" aria-label="Y position"></label>
+            </div>
+            <div class="r-row">
+              <label class="r-num-field">W <input class="r-num-input" type="number" value="640" aria-label="Width"></label>
+              <label class="r-num-field">H <input class="r-num-input" type="number" value="54" aria-label="Height"></label>
+            </div>
+          </div>
+        </div>
+        <div class="r-label">Position</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-status="Brought object forward"><svg class="ico ico-lg"><use href="#i-fwd"/></svg><span>Forward</span></button>
+          <button type="button" class="btn-lg" data-status="Sent object backward"><svg class="ico ico-lg"><use href="#i-bwd"/></svg><span>Backward</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-menu="menu-align" aria-haspopup="menu"><svg class="ico"><use href="#i-align-obj"/></svg><span>Align</span><svg class="ico"><use href="#i-chev"/></svg></button>
+            <button type="button" class="btn-sm" data-status="Rotated selection 90 deg"><svg class="ico"><use href="#i-redo"/></svg><span>Rotate</span></button>
+          </div>
+        </div>
+        <div class="r-label">Arrange</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-status="Duplicated selected box"><svg class="ico"><use href="#i-dup"/></svg><span>Duplicate</span></button>
+            <button type="button" class="btn-sm" data-status="Deleted selection (mock)"><svg class="ico"><use href="#i-del"/></svg><span>Delete</span></button>
+          </div>
+        </div>
+        <div class="r-label">Object</div>
+      </div>
+    </div>
+
+    <!-- Panel: Home -->
+    <div class="ribbon-panel" role="tabpanel" id="panel-home" aria-labelledby="tab-home" hidden>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-status="Pasted from clipboard"><svg class="ico ico-lg"><use href="#i-paste"/></svg><span>Paste</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-status="Copied selection"><svg class="ico"><use href="#i-dup"/></svg><span>Copy</span></button>
+            <button type="button" class="btn-sm" data-status="Duplicated selection"><svg class="ico"><use href="#i-dup"/></svg><span>Duplicate</span></button>
+          </div>
+        </div>
+        <div class="r-label">Clipboard</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-status="Added new slide (mock)"><svg class="ico ico-lg"><use href="#i-slide-add"/></svg><span>New slide</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-menu="menu-layout" aria-haspopup="menu"><svg class="ico"><use href="#i-layout"/></svg><span>Layout</span><svg class="ico"><use href="#i-chev"/></svg></button>
+            <div class="r-row">
+              <button type="button" class="btn-sm icon-only" aria-label="Duplicate slide" data-status="Duplicated slide (mock)"><svg class="ico"><use href="#i-dup"/></svg></button>
+              <button type="button" class="btn-sm icon-only" aria-label="Delete slide" data-status="Delete slide (mock)"><svg class="ico"><use href="#i-del"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="r-label">Slides</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <div class="r-col">
+            <div class="r-row">
+              <select class="r-select" aria-label="Home font family" style="width:118px"><option selected>System Sans</option><option>Segoe UI</option><option>Roboto</option></select>
+              <select class="r-select" aria-label="Home font size" style="width:58px"><option>18</option><option>24</option><option selected>28</option><option>36</option></select>
+              <button type="button" class="btn-sm" aria-label="Home text colour" data-menu="popover-color"><span class="swatch-dot" style="background:#0F172A"></span><svg class="ico"><use href="#i-chev"/></svg></button>
+            </div>
+            <div class="r-row">
+              <button type="button" class="btn-sm icon-only" aria-label="Bold" aria-pressed="true" data-toggle><svg class="ico"><use href="#i-bold"/></svg></button>
+              <button type="button" class="btn-sm icon-only" aria-label="Italic" aria-pressed="false" data-toggle><svg class="ico"><use href="#i-italic"/></svg></button>
+              <button type="button" class="btn-sm icon-only" aria-label="Underline" aria-pressed="false" data-toggle><svg class="ico"><use href="#i-under"/></svg></button>
+              <button type="button" class="btn-sm icon-only" aria-label="Text colour fill" data-menu="popover-fill"><svg class="ico"><use href="#i-fill"/></svg></button>
+              <button type="button" class="btn-sm icon-only" aria-label="Shape stroke" data-menu="popover-stroke"><svg class="ico"><use href="#i-stroke"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="r-label">Font</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <div class="r-col">
+            <div class="r-row">
+              <button type="button" class="btn-sm icon-only" aria-label="Align left" aria-pressed="true" data-align-btn="left"><svg class="ico"><use href="#i-al-l"/></svg></button>
+              <button type="button" class="btn-sm icon-only" aria-label="Align center" aria-pressed="false" data-align-btn="center"><svg class="ico"><use href="#i-al-c"/></svg></button>
+              <button type="button" class="btn-sm icon-only" aria-label="Align right" aria-pressed="false" data-align-btn="right"><svg class="ico"><use href="#i-al-r"/></svg></button>
+            </div>
+            <div class="r-row">
+              <button type="button" class="btn-sm" data-toggle aria-pressed="true"><svg class="ico"><use href="#i-bullets"/></svg><span>Bullets</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="r-label">Paragraph</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg is-active" aria-pressed="true" data-tool="select"><svg class="ico ico-lg"><use href="#i-cursor"/></svg><span>Select</span></button>
+          <button type="button" class="btn-lg" data-tool="text"><svg class="ico ico-lg"><use href="#i-text"/></svg><span>Text box</span></button>
+          <div class="r-grid2">
+            <button type="button" class="btn-sm icon-only" aria-label="Rectangle" data-status="Rectangle selected"><svg class="ico"><use href="#i-rect"/></svg></button>
+            <button type="button" class="btn-sm icon-only" aria-label="Ellipse" data-status="Ellipse selected"><svg class="ico"><use href="#i-oval"/></svg></button>
+            <button type="button" class="btn-sm icon-only" aria-label="Line" data-status="Line selected"><svg class="ico"><use href="#i-line"/></svg></button>
+            <button type="button" class="btn-sm icon-only" aria-label="Arrow" data-status="Arrow selected"><svg class="ico"><use href="#i-arrow"/></svg></button>
+          </div>
+        </div>
+        <div class="r-label">Insert</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-status="Brought forward"><svg class="ico"><use href="#i-fwd"/></svg><span>Forward</span></button>
+            <button type="button" class="btn-sm" data-status="Sent backward"><svg class="ico"><use href="#i-bwd"/></svg><span>Backward</span></button>
+          </div>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-menu="menu-align" aria-haspopup="menu"><svg class="ico"><use href="#i-align-obj"/></svg><span>Align</span></button>
+            <button type="button" class="btn-sm" data-status="Deleted item (mock)"><svg class="ico"><use href="#i-del"/></svg><span>Delete</span></button>
+          </div>
+        </div>
+        <div class="r-label">Arrange</div>
+      </div>
+    </div>
+
+    <!-- Panel: Insert -->
+    <div class="ribbon-panel" role="tabpanel" id="panel-insert" aria-labelledby="tab-insert" hidden>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-status="Inserted new slide (mock)"><svg class="ico ico-lg"><use href="#i-slide-add"/></svg><span>New slide</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-status="Duplicated slide"><svg class="ico"><use href="#i-dup"/></svg><span>Duplicate</span></button>
+            <button type="button" class="btn-sm" data-menu="menu-layout"><svg class="ico"><use href="#i-layout"/></svg><span>Layout</span></button>
+          </div>
+        </div>
+        <div class="r-label">Slides</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-tool="text"><svg class="ico ico-lg"><use href="#i-text"/></svg><span>Text box</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-status="Slide numbers toggled"><svg class="ico"><use href="#i-bullets"/></svg><span>Slide #</span></button>
+            <button type="button" class="btn-sm" data-status="Footer placeholder added"><svg class="ico"><use href="#i-notes"/></svg><span>Footer</span></button>
+          </div>
+        </div>
+        <div class="r-label">Text</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-status="Inserted rectangle"><svg class="ico ico-lg"><use href="#i-rect"/></svg><span>Rectangle</span></button>
+          <button type="button" class="btn-lg" data-status="Inserted ellipse"><svg class="ico ico-lg"><use href="#i-oval"/></svg><span>Ellipse</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-status="Inserted line"><svg class="ico"><use href="#i-line"/></svg><span>Line</span></button>
+            <button type="button" class="btn-sm" data-status="Inserted arrow"><svg class="ico"><use href="#i-arrow"/></svg><span>Arrow</span></button>
+          </div>
+        </div>
+        <div class="r-label">Shapes</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-status="Choose local image (mock)"><svg class="ico ico-lg"><use href="#i-image"/></svg><span>Image</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-status="Inserted SVG placeholder"><svg class="ico"><use href="#i-rect"/></svg><span>Placeholder</span></button>
+            <button type="button" class="btn-sm" data-status="Imported vector SVG"><svg class="ico"><use href="#i-oval"/></svg><span>Vector SVG</span></button>
+          </div>
+        </div>
+        <div class="r-label">Media</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-menu="popover-table" aria-haspopup="true"><svg class="ico ico-lg"><use href="#i-table"/></svg><span>Table</span></button>
+          <button type="button" class="btn-lg is-active" id="btn-open-chart"><svg class="ico ico-lg"><use href="#i-chart"/></svg><span>Chart</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-open-chart="bar"><svg class="ico"><use href="#i-chart"/></svg><span>Bar</span></button>
+            <div class="r-row">
+              <button type="button" class="btn-sm" data-open-chart="line"><svg class="ico"><use href="#i-line"/></svg><span>Line</span></button>
+              <button type="button" class="btn-sm" data-open-chart="pie"><svg class="ico"><use href="#i-pie"/></svg><span>Pie</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="r-label">Tables &amp; Charts</div>
+      </div>
+    </div>
+
+    <!-- Panel: Design -->
+    <div class="ribbon-panel" role="tabpanel" id="panel-design" aria-labelledby="tab-design" hidden>
+      <div class="r-group">
+        <div class="r-controls" style="gap:6px">
+          <button type="button" class="theme-card is-active" data-theme-pick="teal" aria-pressed="true">
+            <div class="theme-preview" style="background:#FFFFFF"><span class="theme-bar" style="background:#0F766E"></span><div class="theme-lines"><span style="background:#0F172A"></span><span style="background:#94A3B8;width:70%"></span></div></div>
+            <span>Harbor Teal</span>
+          </button>
+          <button type="button" class="theme-card" data-theme-pick="slate" aria-pressed="false">
+            <div class="theme-preview" style="background:#F8FAFC"><span class="theme-bar" style="background:#334155"></span><div class="theme-lines"><span style="background:#0F172A"></span><span style="background:#94A3B8;width:70%"></span></div></div>
+            <span>Nordic Slate</span>
+          </button>
+          <button type="button" class="theme-card" data-theme-pick="paper" aria-pressed="false">
+            <div class="theme-preview" style="background:#FFFFFF"><span class="theme-bar" style="background:#64748B"></span><div class="theme-lines"><span style="background:#1E293B"></span><span style="background:#CBD5E1;width:70%"></span></div></div>
+            <span>Paper Minimal</span>
+          </button>
+          <button type="button" class="theme-card" data-theme-pick="navy" aria-pressed="false">
+            <div class="theme-preview" style="background:#0F172A"><span class="theme-bar" style="background:#14B8A6"></span><div class="theme-lines"><span style="background:#F8FAFC"></span><span style="background:#64748B;width:70%"></span></div></div>
+            <span>Deep Navy</span>
+          </button>
+        </div>
+        <div class="r-label">Themes</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-menu="popover-fill"><svg class="ico ico-lg"><use href="#i-fill"/></svg><span>Background</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-status="Accent locked to #0F766E"><span class="swatch-dot" style="background:#0F766E"></span><span>Accent Teal</span></button>
+            <button type="button" class="btn-sm" data-theme-pick="teal"><svg class="ico"><use href="#i-undo"/></svg><span>Reset theme</span></button>
+          </div>
+        </div>
+        <div class="r-label">Variant</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-menu="menu-layout"><svg class="ico ico-lg"><use href="#i-layout"/></svg><span>Layouts</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-status="Switched to two-column"><svg class="ico"><use href="#i-grid"/></svg><span>Two column</span></button>
+            <button type="button" class="btn-sm is-active" aria-pressed="true" data-status="Slide size: 16:9 Wide"><svg class="ico"><use href="#i-rect"/></svg><span>16:9 Wide</span></button>
+          </div>
+        </div>
+        <div class="r-label">Slide Layout &amp; Size</div>
+      </div>
+    </div>
+
+    <!-- Panel: Transitions -->
+    <div class="ribbon-panel" role="tabpanel" id="panel-transitions" aria-labelledby="tab-transitions" hidden>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-trans="none" aria-pressed="false"><svg class="ico ico-lg"><use href="#i-rect"/></svg><span>None</span></button>
+          <button type="button" class="btn-lg is-active" data-trans="fade" aria-pressed="true"><svg class="ico ico-lg"><use href="#i-trans"/></svg><span>Fade</span></button>
+          <button type="button" class="btn-lg" data-trans="push" aria-pressed="false"><svg class="ico ico-lg"><use href="#i-arrow"/></svg><span>Push</span></button>
+          <button type="button" class="btn-lg" data-trans="zoom" aria-pressed="false"><svg class="ico ico-lg"><use href="#i-plus"/></svg><span>Zoom</span></button>
+          <button type="button" class="btn-lg" id="btn-preview-trans"><svg class="ico ico-lg"><use href="#i-play"/></svg><span>Preview</span></button>
+        </div>
+        <div class="r-label">Transition to This Slide</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <div class="r-col">
+            <div class="r-row">
+              <label class="r-num-field">Duration <input class="r-num-input" id="trans-duration" type="number" value="0.6" min="0.1" max="5" step="0.1" aria-label="Transition duration in seconds"> s</label>
+            </div>
+            <div class="r-row">
+              <button type="button" class="btn-sm is-active" aria-pressed="true" data-toggle><svg class="ico"><use href="#i-cursor"/></svg><span>On click</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="r-label">Timing</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-status="Transition applied to all 6 slides"><svg class="ico ico-lg"><use href="#i-dup"/></svg><span>Apply to all</span></button>
+        </div>
+        <div class="r-label">Scope</div>
+      </div>
+    </div>
+
+    <!-- Panel: Slide Show -->
+    <div class="ribbon-panel" role="tabpanel" id="panel-slideshow" aria-labelledby="tab-slideshow" hidden>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-present="1"><svg class="ico ico-lg"><use href="#i-play"/></svg><span>From start</span></button>
+          <button type="button" class="btn-lg" data-present="current"><svg class="ico ico-lg"><use href="#i-play"/></svg><span>Current slide</span></button>
+          <button type="button" class="btn-lg is-active" data-present="current"><svg class="ico ico-lg"><use href="#i-pres"/></svg><span>Presenter view</span></button>
+        </div>
+        <div class="r-label">Start Slide Show</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <div class="r-col">
+            <button type="button" class="btn-sm is-active" aria-pressed="true" data-toggle><svg class="ico"><use href="#i-notes"/></svg><span>Show notes</span></button>
+            <button type="button" class="btn-sm is-active" aria-pressed="true" data-toggle><svg class="ico"><use href="#i-play"/></svg><span>Show timer</span></button>
+          </div>
+          <div class="r-col">
+            <button type="button" class="btn-sm" aria-pressed="false" data-toggle><svg class="ico"><use href="#i-redo"/></svg><span>Loop deck</span></button>
+            <button type="button" class="btn-sm is-active" aria-pressed="true" data-toggle><svg class="ico"><use href="#i-cursor"/></svg><span>Key hints</span></button>
+          </div>
+        </div>
+        <div class="r-label">Options</div>
+      </div>
+    </div>
+
+    <!-- Panel: View -->
+    <div class="ribbon-panel" role="tabpanel" id="panel-view" aria-labelledby="tab-view" hidden>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg is-active" data-view="normal" aria-pressed="true"><svg class="ico ico-lg"><use href="#i-layout"/></svg><span>Normal</span></button>
+          <button type="button" class="btn-lg" data-view="sorter" aria-pressed="false"><svg class="ico ico-lg"><use href="#i-grid"/></svg><span>Slide sorter</span></button>
+          <button type="button" class="btn-lg" data-present="current"><svg class="ico ico-lg"><use href="#i-pres"/></svg><span>Presenter</span></button>
+        </div>
+        <div class="r-label">Presentation Views</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <div class="r-col">
+            <button type="button" class="btn-sm is-active" id="btn-ribbon-notes" aria-pressed="true"><svg class="ico"><use href="#i-notes"/></svg><span>Speaker notes</span></button>
+            <button type="button" class="btn-sm" id="btn-gridlines" aria-pressed="false"><svg class="ico"><use href="#i-grid"/></svg><span>Gridlines</span></button>
+          </div>
+          <div class="r-col">
+            <button type="button" class="btn-sm" aria-pressed="false" data-toggle><svg class="ico"><use href="#i-line"/></svg><span>Rulers</span></button>
+            <button type="button" class="btn-sm is-active" aria-pressed="true" data-toggle><svg class="ico"><use href="#i-align-obj"/></svg><span>Snap guides</span></button>
+          </div>
+        </div>
+        <div class="r-label">Show</div>
+      </div>
+      <div class="r-group">
+        <div class="r-controls">
+          <button type="button" class="btn-lg" data-zoom="100"><svg class="ico ico-lg"><use href="#i-rect"/></svg><span>Fit window</span></button>
+          <div class="r-col">
+            <button type="button" class="btn-sm" data-zoom="75"><span>75%</span></button>
+            <button type="button" class="btn-sm" data-zoom="125"><span>125%</span></button>
+          </div>
+        </div>
+        <div class="r-label">Zoom</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Slide Thumbnails -->
+    <aside class="thumb-rail" aria-label="Slide list">
+      <div class="rail-head">
+        <span class="rail-title">Slides</span>
+        <div class="rail-actions">
+          <button type="button" class="btn-sm icon-only" aria-label="Add slide" data-status="Added slide (mock)"><svg class="ico"><use href="#i-slide-add"/></svg></button>
+          <button type="button" class="btn-sm icon-only" aria-label="Duplicate slide" data-status="Duplicated slide (mock)"><svg class="ico"><use href="#i-dup"/></svg></button>
+          <button type="button" class="btn-sm icon-only" aria-label="Delete slide" data-status="Delete slide (mock)"><svg class="ico"><use href="#i-del"/></svg></button>
+        </div>
+      </div>
+      <div class="thumb-list" role="listbox" aria-label="Slide thumbnails">
+        <button type="button" class="thumb-item" role="option" aria-selected="false" data-slide="1">
+          <span class="thumb-meta"><span>1</span><svg class="ico" style="width:12px;height:12px"><use href="#i-grip"/></svg></span>
+          <div class="thumb-mini"><span class="tm-t-teal"></span><span class="tm-l-sm"></span></div>
+        </button>
+        <button type="button" class="thumb-item" role="option" aria-selected="true" data-slide="2">
+          <span class="thumb-meta"><span>2</span><svg class="ico" style="width:12px;height:12px"><use href="#i-grip"/></svg></span>
+          <div class="thumb-mini"><span class="tm-t"></span><div class="tm-split"><div class="tm-col"><span class="tm-l"></span><span class="tm-l"></span><span class="tm-l-sm"></span></div><span class="tm-box"></span></div></div>
+        </button>
+        <button type="button" class="thumb-item" role="option" aria-selected="false" data-slide="3">
+          <span class="thumb-meta"><span>3</span><svg class="ico" style="width:12px;height:12px"><use href="#i-grip"/></svg></span>
+          <div class="thumb-mini"><span class="tm-t"></span><div class="tm-bars"><span style="height:22px"></span><span style="height:16px"></span><span style="height:10px;background:#64748B"></span><span style="height:6px;background:#94A3B8"></span></div></div>
+        </button>
+        <button type="button" class="thumb-item" role="option" aria-selected="false" data-slide="4">
+          <span class="thumb-meta"><span>4</span><svg class="ico" style="width:12px;height:12px"><use href="#i-grip"/></svg></span>
+          <div class="thumb-mini"><span class="tm-t"></span><div class="tm-tbl"><span class="hdr"></span><span class="hdr"></span><span class="hdr"></span><span class="hdr"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+        </button>
+        <button type="button" class="thumb-item" role="option" aria-selected="false" data-slide="5">
+          <span class="thumb-meta"><span>5</span><svg class="ico" style="width:12px;height:12px"><use href="#i-grip"/></svg></span>
+          <div class="thumb-mini"><span class="tm-t"></span><div class="tm-split"><div class="tm-col"><span class="tm-l"></span><span class="tm-l-sm"></span></div><div class="tm-col"><span class="tm-l"></span><span class="tm-l-sm"></span></div></div></div>
+        </button>
+        <button type="button" class="thumb-item" role="option" aria-selected="false" data-slide="6">
+          <span class="thumb-meta"><span>6</span><svg class="ico" style="width:12px;height:12px"><use href="#i-grip"/></svg></span>
+          <div class="thumb-mini" style="align-items:center"><span class="tm-t-teal" style="width:45%"></span><span class="tm-l-sm" style="width:35%"></span></div>
+        </button>
+      </div>
+      <div class="rail-hint"><svg class="ico" style="width:13px;height:13px"><use href="#i-grip"/></svg><span>Drag slides to reorder</span></div>
+    </aside>
+
+    <!-- Centre Canvas + Speaker Notes -->
+    <main class="center-pane">
+      <div class="stage" id="stage">
+        <div class="slide-canvas" id="slide-canvas" data-theme="teal">
+          <svg class="grid-overlay" viewBox="0 0 736 414" aria-hidden="true">
+            <defs><pattern id="grid-pat" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="1"/></pattern></defs>
+            <rect width="736" height="414" fill="url(#grid-pat)"/>
+          </svg>
+          <!-- Slide 1 -->
+          <section class="slide-view" data-slide-view="1" hidden>
+            <div class="s-accent-bar"></div>
+            <div style="margin:auto 0;padding-left:18px">
+              <h1 class="s-title" style="font-size:38px">Q3 review</h1>
+              <p class="s-sub" style="font-size:18px">Harbor Coffee Roasters, October 2026</p>
+            </div>
+            <div class="slide-foot"><span>Harbor Coffee Roasters</span><span>1</span></div>
+          </section>
+
+          <!-- Slide 2 (Open by default, title text box selected) -->
+          <section class="slide-view" data-slide-view="2">
+            <div class="selectable is-selected" id="slide2-title-box" tabindex="0" aria-label="Selected title text box">
+              <h1 class="s-title" id="slide2-title-text">Where the growth came from</h1>
+              <span class="sel-handle h-nw"></span><span class="sel-handle h-n"></span><span class="sel-handle h-ne"></span>
+              <span class="sel-handle h-e"></span><span class="sel-handle h-se"></span><span class="sel-handle h-s"></span>
+              <span class="sel-handle h-sw"></span><span class="sel-handle h-w"></span>
+              <span class="rot-stem"></span><span class="rot-knob" title="Rotate object"></span>
+            </div>
+            <div class="s-grid-2">
+              <ul class="s-bullets">
+                <li><strong>Online subscriptions</strong> grew 38% after single-origin pouch launch</li>
+                <li><strong>Harbourfront caf&eacute;</strong> morning throughput rose 22% with new grinder</li>
+                <li><strong>Wholesale accounts</strong> added 9 regional bakeries across the bay</li>
+              </ul>
+              <div class="img-placeholder" aria-label="Coffee cup illustration placeholder">
+                <svg width="88" height="88" viewBox="0 0 88 88" fill="none" aria-hidden="true">
+                  <rect x="6" y="6" width="76" height="76" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+                  <path d="M27 38h26v15a11 11 0 0 1-11 11h-4a11 11 0 0 1-11-11V38z" fill="#E6F4F2" stroke="#0F766E" stroke-width="2" stroke-linejoin="round"/>
+                  <path d="M53 41h4.5a5 5 0 0 1 0 10H53" stroke="#0F766E" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M23 67h34" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M35 28c0-3 2.5-4 2.5-6.5M41 26c0-3 2.5-4 2.5-6.5M47 28c0-3 2.5-4 2.5-6.5" stroke="#64748B" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                <span>Placeholder &middot; Coffee cup</span>
+              </div>
+            </div>
+            <div class="slide-foot"><span>Harbor Coffee Roasters &middot; Q3 review</span><span>2</span></div>
+          </section>
+
+          <!-- Slide 3 -->
+          <section class="slide-view" data-slide-view="3" hidden>
+            <h1 class="s-title" style="margin-bottom:14px">Revenue by channel</h1>
+            <svg viewBox="0 0 640 275" style="width:100%;height:268px" aria-label="Bar chart showing Online 42k, Cafe 31k, Wholesale 18k, Events 9k">
+              <line x1="64" y1="26" x2="610" y2="26" stroke="#E2E8F0"/>
+              <line x1="64" y1="80" x2="610" y2="80" stroke="#E2E8F0"/>
+              <line x1="64" y1="134" x2="610" y2="134" stroke="#E2E8F0"/>
+              <line x1="64" y1="188" x2="610" y2="188" stroke="#E2E8F0"/>
+              <line x1="64" y1="242" x2="610" y2="242" stroke="#94A3B8" stroke-width="1.5"/>
+              <text x="54" y="246" text-anchor="end" font-size="11" fill="#64748B">0</text>
+              <text x="54" y="192" text-anchor="end" font-size="11" fill="#64748B">12k</text>
+              <text x="54" y="138" text-anchor="end" font-size="11" fill="#64748B">24k</text>
+              <text x="54" y="84" text-anchor="end" font-size="11" fill="#64748B">36k</text>
+              <text x="54" y="30" text-anchor="end" font-size="11" fill="#64748B">48k</text>
+              <rect x="102" y="53" width="76" height="189" rx="3" fill="#0F766E"/>
+              <text x="140" y="45" text-anchor="middle" font-size="12" font-weight="650" fill="#0F172A">42k</text>
+              <text x="140" y="264" text-anchor="middle" font-size="12.5" fill="#334155">Online</text>
+              <rect x="234" y="102" width="76" height="140" rx="3" fill="#115E59"/>
+              <text x="272" y="94" text-anchor="middle" font-size="12" font-weight="650" fill="#0F172A">31k</text>
+              <text x="272" y="264" text-anchor="middle" font-size="12.5" fill="#334155">Caf&eacute;</text>
+              <rect x="366" y="161" width="76" height="81" rx="3" fill="#475569"/>
+              <text x="404" y="153" text-anchor="middle" font-size="12" font-weight="650" fill="#0F172A">18k</text>
+              <text x="404" y="264" text-anchor="middle" font-size="12.5" fill="#334155">Wholesale</text>
+              <rect x="498" y="201" width="76" height="41" rx="3" fill="#94A3B8"/>
+              <text x="536" y="193" text-anchor="middle" font-size="12" font-weight="650" fill="#0F172A">9k</text>
+              <text x="536" y="264" text-anchor="middle" font-size="12.5" fill="#334155">Events</text>
+            </svg>
+            <div class="slide-foot"><span>Harbor Coffee Roasters &middot; Q3 review</span><span>3</span></div>
+          </section>
+
+          <!-- Slide 4 -->
+          <section class="slide-view" data-slide-view="4" hidden>
+            <h1 class="s-title" style="margin-bottom:12px">Store comparison</h1>
+            <table class="s-table">
+              <thead><tr><th>Store</th><th class="num">Revenue</th><th class="num">Growth</th><th class="num">Staff</th></tr></thead>
+              <tbody>
+                <tr><td>Harbourfront Caf&eacute;</td><td class="num">$14,800</td><td class="num pos">+22%</td><td class="num">7</td></tr>
+                <tr><td>Market St Kiosk</td><td class="num">$9,400</td><td class="num pos">+11%</td><td class="num">4</td></tr>
+                <tr><td>Roastery Tasting Bar</td><td class="num">$6,800</td><td class="num pos">+15%</td><td class="num">3</td></tr>
+              </tbody>
+            </table>
+            <div class="slide-foot"><span>Harbor Coffee Roasters &middot; Q3 review</span><span>4</span></div>
+          </section>
+
+          <!-- Slide 5 -->
+          <section class="slide-view" data-slide-view="5" hidden>
+            <h1 class="s-title" style="margin-bottom:12px">Next quarter</h1>
+            <div class="s-cols">
+              <div class="s-card">
+                <h3>Roastery &amp; Fulfillment</h3>
+                <ul>
+                  <li>Commission second 15 kg drum roaster by mid-November</li>
+                  <li>Cut online order dispatch window from 36h to 18h</li>
+                  <li>Lock winter Colombia &amp; Ethiopia green-bean contracts</li>
+                </ul>
+              </div>
+              <div class="s-card">
+                <h3>Caf&eacute;s &amp; Wholesale</h3>
+                <ul>
+                  <li>Roll out holiday gift tins across all three retail counters</li>
+                  <li>Onboard 6 new regional hospitality partners</li>
+                  <li>Pilot morning pre-order pickup at Harbourfront</li>
+                </ul>
+              </div>
+            </div>
+            <div class="slide-foot"><span>Harbor Coffee Roasters &middot; Q3 review</span><span>5</span></div>
+          </section>
+
+          <!-- Slide 6 -->
+          <section class="slide-view" data-slide-view="6" hidden>
+            <div class="s-accent-bar"></div>
+            <div style="margin:auto;text-align:center">
+              <h1 class="s-title" style="font-size:40px">Questions?</h1>
+              <p class="s-sub">Harbor Coffee Roasters &middot; Q3 review</p>
+            </div>
+            <div class="slide-foot"><span>Harbor Coffee Roasters</span><span>6</span></div>
+          </section>
+        </div>
+
+        <!-- Slide Sorter View (toggled via View -> Slide sorter) -->
+        <div class="sorter-grid" id="sorter-grid" hidden></div>
+      </div>
+
+      <!-- Resizable Speaker Notes -->
+      <div class="notes-splitter" id="notes-splitter" role="separator" aria-orientation="horizontal" aria-label="Resize speaker notes" tabindex="0">
+        <span class="notes-splitter-grip"></span>
+      </div>
+      <section class="notes-pane" id="notes-pane" aria-label="Speaker notes">
+        <div class="notes-head">Speaker notes</div>
+        <textarea class="notes-input" id="speaker-notes" aria-label="Speaker notes for current slide">Mention the new grinder at the harbour café. Online grew fastest, keep it short.</textarea>
+      </section>
+    </main>
+  </div>
+
+  <!-- Bottom Status Bar -->
+  <footer class="status-bar">
+    <div class="status-left">
+      <span id="status-slide">Slide 2 of 6</span>
+      <span class="v-sep" aria-hidden="true"></span>
+      <button type="button" class="status-btn" data-status="Spelling &amp; language: English (UK)">English (UK)</button>
+      <span class="v-sep" aria-hidden="true"></span>
+      <span id="status-msg" aria-live="polite">Shape format ready</span>
+    </div>
+    <div class="status-right">
+      <button type="button" class="status-btn" id="btn-status-notes" aria-pressed="true"><svg class="ico" style="width:14px;height:14px"><use href="#i-notes"/></svg><span>Notes</span></button>
+      <span class="v-sep" aria-hidden="true"></span>
+      <button type="button" class="status-btn is-active" data-view="normal" aria-label="Normal view" aria-pressed="true"><svg class="ico" style="width:14px;height:14px"><use href="#i-layout"/></svg></button>
+      <button type="button" class="status-btn" data-view="sorter" aria-label="Slide sorter view" aria-pressed="false"><svg class="ico" style="width:14px;height:14px"><use href="#i-grid"/></svg></button>
+      <button type="button" class="status-btn" data-present="current" aria-label="Presenter view"><svg class="ico" style="width:14px;height:14px"><use href="#i-pres"/></svg></button>
+      <span class="v-sep" aria-hidden="true"></span>
+      <button type="button" class="status-btn" id="btn-zoom-out" aria-label="Zoom out"><svg class="ico" style="width:14px;height:14px"><use href="#i-minus"/></svg></button>
+      <input type="range" class="zoom-slider" id="zoom-slider" min="50" max="150" step="5" value="100" aria-label="Zoom percentage">
+      <button type="button" class="status-btn" id="btn-zoom-in" aria-label="Zoom in"><svg class="ico" style="width:14px;height:14px"><use href="#i-plus"/></svg></button>
+      <button type="button" class="status-btn" id="zoom-pct" data-zoom="100" aria-label="Reset zoom to 100%">100%</button>
+    </div>
+  </footer>
+</div>
+
+<!-- Floating Menus & Popovers -->
+<div class="floating-menu" id="menu-export" role="menu" hidden>
+  <button type="button" class="menu-item" role="menuitem" data-status="Exported Q3 review.pdf (mock)">Export as PDF</button>
+  <button type="button" class="menu-item" role="menuitem" data-status="Exported 6 PNG slides (mock)">Export as images (PNG)</button>
+</div>
+
+<div class="floating-menu" id="menu-present" role="menu" hidden>
+  <button type="button" class="menu-item" role="menuitem" data-present="1">From beginning</button>
+  <button type="button" class="menu-item" role="menuitem" data-present="current">From current slide</button>
+  <div class="menu-sep"></div>
+  <button type="button" class="menu-item" role="menuitem" data-present="current">Presenter view</button>
+</div>
+
+<div class="floating-menu" id="menu-layout" role="menu" hidden>
+  <button type="button" class="menu-item" role="menuitem" data-status="Layout: Title slide">Title slide</button>
+  <button type="button" class="menu-item" role="menuitem" data-status="Layout: Title and content">Title &amp; content</button>
+  <button type="button" class="menu-item" role="menuitem" data-status="Layout: Two columns">Two columns</button>
+  <button type="button" class="menu-item" role="menuitem" data-status="Layout: Blank">Blank</button>
+</div>
+
+<div class="floating-menu" id="menu-align" role="menu" hidden>
+  <button type="button" class="menu-item" role="menuitem" data-status="Aligned left">Align left</button>
+  <button type="button" class="menu-item" role="menuitem" data-status="Aligned center">Align center</button>
+  <button type="button" class="menu-item" role="menuitem" data-status="Aligned right">Align right</button>
+  <button type="button" class="menu-item" role="menuitem" data-status="Distributed evenly">Distribute horizontally</button>
+</div>
+
+<div class="popover" id="popover-fill" hidden>
+  <div class="swatch-grid" data-swatch-target="fill"></div>
+</div>
+<div class="popover" id="popover-stroke" hidden>
+  <div class="swatch-grid" data-swatch-target="stroke"></div>
+</div>
+<div class="popover" id="popover-color" hidden>
+  <div class="swatch-grid" data-swatch-target="color"></div>
+</div>
+<div class="popover" id="popover-table" hidden>
+  <div class="tbl-grid" id="tbl-grid"></div>
+  <div style="font-size:11px;color:var(--text-muted);text-align:center;padding-bottom:4px" id="tbl-hint">Insert 4 &times; 4 table</div>
+</div>
+
+<!-- Insert Chart Dialog -->
+<div class="dialog-backdrop" id="chart-dialog" role="dialog" aria-modal="true" aria-labelledby="chart-dlg-title" hidden>
+  <div class="dialog-card">
+    <div class="dialog-head">
+      <h2 id="chart-dlg-title">Insert chart</h2>
+      <button type="button" class="btn-sm icon-only" id="btn-chart-close" aria-label="Close dialog"><svg class="ico"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="dialog-body">
+      <div>
+        <div class="chart-types" role="group" aria-label="Chart type">
+          <button type="button" class="btn-outline is-active" data-ctype="bar">Bar</button>
+          <button type="button" class="btn-outline" data-ctype="line">Line</button>
+          <button type="button" class="btn-outline" data-ctype="pie">Pie</button>
+        </div>
+        <table class="data-table" id="chart-grid">
+          <thead><tr><th>Category</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td><input type="text" value="Online" aria-label="Category 1"></td><td><input type="number" value="42" aria-label="Value 1"></td></tr>
+            <tr><td><input type="text" value="Café" aria-label="Category 2"></td><td><input type="number" value="31" aria-label="Value 2"></td></tr>
+            <tr><td><input type="text" value="Wholesale" aria-label="Category 3"></td><td><input type="number" value="18" aria-label="Value 3"></td></tr>
+            <tr><td><input type="text" value="Events" aria-label="Category 4"></td><td><input type="number" value="9" aria-label="Value 4"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="preview-box">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;align-self:flex-start">Live preview</div>
+        <svg id="chart-preview" viewBox="0 0 240 165" style="width:100%;height:165px" aria-label="Chart live preview"></svg>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn-outline" id="btn-chart-cancel">Cancel</button>
+      <button type="button" class="btn-primary" id="btn-chart-insert">Insert</button>
+    </div>
+  </div>
+</div>
+
+<!-- Full-Window Presenter View -->
+<div class="presenter-overlay" id="presenter-overlay" role="dialog" aria-modal="true" aria-label="Presenter view" hidden>
+  <div class="pres-bar">
+    <div class="pres-controls">
+      <strong style="font-size:14px">Trio Slides &mdash; Presenter view</strong>
+      <span class="pres-timer" id="pres-timer">00:00</span>
+    </div>
+    <div class="pres-controls">
+      <button type="button" class="pres-btn" id="pres-prev"><svg class="ico"><use href="#i-prev"/></svg><span>Prev</span></button>
+      <span id="pres-counter" style="min-width:48px;text-align:center;font-weight:600">2 / 6</span>
+      <button type="button" class="pres-btn" id="pres-next"><span>Next</span><svg class="ico"><use href="#i-next"/></svg></button>
+      <button type="button" class="pres-btn pres-end" id="pres-end">End</button>
+    </div>
+  </div>
+  <div class="pres-main">
+    <div class="pres-panel">
+      <span class="pres-label">Current slide</span>
+      <div class="pres-stage"><div class="pres-slide-box" id="pres-cur-box"></div></div>
+    </div>
+    <div class="pres-right">
+      <div class="pres-panel" style="flex:0 0 auto">
+        <span class="pres-label">Next slide</span>
+        <div class="pres-slide-box" id="pres-next-box" style="max-width:340px;margin:0 auto"></div>
+      </div>
+      <div class="pres-panel" style="flex:1">
+        <span class="pres-label">Speaker notes</span>
+        <p class="pres-notes-text" id="pres-notes"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const notes = {
+    1: "Welcome everyone to Harbor Coffee Roasters' Q3 review.",
+    2: "Mention the new grinder at the harbour café. Online grew fastest, keep it short.",
+    3: "Online reached 42k; café rose 22% year-over-year.",
+    4: "Harbourfront leads revenue and growth across all three locations.",
+    5: "Second roaster installation starts mid-November.",
+    6: "Open the floor for questions and Q4 budget sign-off."
+  };
+  let cur = 2, pres = 2, cType = "bar", tId = null, tSec = 0;
+  const msg = t => { $("#status-msg").textContent = t; };
+  const syncShapeTab = show => {
+    $("#tab-shape").hidden = !show;
+    if (!show && $("#tab-shape").getAttribute("aria-selected") === "true") $("#tab-home").click();
+  };
+  const selectSlide = n => {
+    cur = Math.max(1, Math.min(6, Number(n)));
+    $$(".thumb-item").forEach(b => b.setAttribute("aria-selected", Number(b.dataset.slide) === cur));
+    $$(".slide-view").forEach(v => { v.hidden = Number(v.dataset.slideView) !== cur; });
+    $("#speaker-notes").value = notes[cur] || "";
+    $("#status-slide").textContent = `Slide ${cur} of 6`;
+    syncShapeTab(cur === 2 && $("#slide2-title-box").classList.contains("is-selected"));
+    msg(`Viewing slide ${cur}`); renderSorter();
+  };
+  $$(".tab-btn").forEach(tab => tab.addEventListener("click", () => {
+    $$(".tab-btn").forEach(t => t.setAttribute("aria-selected", t === tab));
+    $$(".ribbon-panel").forEach(p => { p.hidden = p.id !== tab.getAttribute("aria-controls"); });
+  }));
+  $$(".thumb-item").forEach(b => b.addEventListener("click", () => selectSlide(b.dataset.slide)));
+  $("#speaker-notes").addEventListener("input", e => { notes[cur] = e.target.value; });
+  $("#slide2-title-box").addEventListener("click", e => { e.stopPropagation(); $("#slide2-title-box").classList.add("is-selected"); syncShapeTab(true); });
+  $("#slide-canvas").addEventListener("click", () => { if (cur === 2) { $("#slide2-title-box").classList.remove("is-selected"); syncShapeTab(false); } });
+
+  const closeMenus = () => {
+    $$(".floating-menu, .popover").forEach(m => { m.hidden = true; });
+    $$("[aria-expanded='true']").forEach(b => b.setAttribute("aria-expanded", "false"));
+  };
+  $$("[data-menu]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    const menu = $("#" + btn.dataset.menu), wasOpen = !menu.hidden;
+    closeMenus();
+    if (wasOpen) return;
+    const r = btn.getBoundingClientRect();
+    menu.hidden = false;
+    menu.style.top = Math.min(window.innerHeight - menu.offsetHeight - 8, r.bottom + 4) + "px";
+    menu.style.left = Math.min(window.innerWidth - menu.offsetWidth - 8, r.left) + "px";
+    btn.setAttribute("aria-expanded", "true");
+  }));
+  document.addEventListener("click", closeMenus);
+
+  const colors = ["#0F172A", "#334155", "#64748B", "#CBD5E1", "#FFFFFF", "#0F766E", "#115E59", "#14B8A6", "#E6F4F2", "#1E293B"];
+  $$("[data-swatch-target]").forEach(grid => colors.forEach(hex => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "swatch-btn"; b.style.background = hex; b.setAttribute("aria-label", `Colour ${hex}`);
+    b.addEventListener("click", () => {
+      const tgt = grid.dataset.swatchTarget;
+      if (tgt === "color") { $("#slide2-title-text").style.color = hex; $("#dot-color").style.background = hex; }
+      if (tgt === "stroke") $("#dot-stroke").style.background = hex;
+      msg(`Applied ${tgt} ${hex}`); closeMenus();
+    });
+    grid.appendChild(b);
+  }));
+
+  for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) {
+    const cell = document.createElement("button");
+    cell.type = "button"; cell.className = "tbl-cell"; cell.setAttribute("aria-label", `Insert ${r} by ${c} table`);
+    cell.addEventListener("mouseenter", () => {
+      $("#tbl-hint").textContent = `${r} x ${c} table`;
+      $$(".tbl-cell").forEach((el, i) => el.classList.toggle("is-lit", Math.floor(i / 4) < r && (i % 4) < c));
+    });
+    cell.addEventListener("click", () => { msg(`Inserted ${r}x${c} table (mock)`); closeMenus(); });
+    $("#tbl-grid").appendChild(cell);
+  }
+
+  $$("[data-status]").forEach(b => b.addEventListener("click", () => msg(b.dataset.status)));
+  $$("[data-toggle]").forEach(b => b.addEventListener("click", () => {
+    const on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", on); b.classList.toggle("is-active", on);
+  }));
+  $$("[data-align-btn]").forEach(b => b.addEventListener("click", () => {
+    $("#slide2-title-text").style.textAlign = b.dataset.alignBtn;
+    $$("[data-align-btn]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  }));
+  $$("[data-theme-pick]").forEach(b => b.addEventListener("click", () => {
+    const t = b.dataset.themePick;
+    $("#slide-canvas").dataset.theme = t;
+    $$(".theme-card").forEach(c => { const on = c.dataset.themePick === t; c.classList.toggle("is-active", on); c.setAttribute("aria-pressed", on); });
+    msg(`Theme: ${t}`);
+  }));
+  $$("[data-trans]").forEach(b => b.addEventListener("click", () => {
+    $$("[data-trans]").forEach(x => { x.classList.toggle("is-active", x === b); x.setAttribute("aria-pressed", x === b); });
+    msg(`Transition: ${b.dataset.trans}`);
+  }));
+  $("#btn-preview-trans").addEventListener("click", () => {
+    const c = $("#slide-canvas");
+    c.classList.remove("anim-fade", "anim-zoom"); void c.offsetWidth;
+    c.classList.add($("[data-trans='zoom']").classList.contains("is-active") ? "anim-zoom" : "anim-fade");
+  });
+
+  const setZoom = pct => {
+    const z = Math.max(50, Math.min(150, Number(pct)));
+    document.documentElement.style.setProperty("--zoom", z / 100);
+    $("#zoom-slider").value = z; $("#zoom-pct").textContent = z + "%";
+  };
+  $("#zoom-slider").addEventListener("input", e => setZoom(e.target.value));
+  $("#btn-zoom-out").addEventListener("click", () => setZoom(Number($("#zoom-slider").value) - 10));
+  $("#btn-zoom-in").addEventListener("click", () => setZoom(Number($("#zoom-slider").value) + 10));
+  $$("[data-zoom]").forEach(b => b.addEventListener("click", () => setZoom(b.dataset.zoom)));
+
+  const toggleNotes = () => {
+    const show = $("#notes-pane").hidden;
+    $("#notes-pane").hidden = !show; $("#notes-splitter").hidden = !show;
+    [$("#btn-status-notes"), $("#btn-ribbon-notes")].forEach(b => { b.setAttribute("aria-pressed", show); b.classList.toggle("is-active", show); });
+  };
+  $("#btn-status-notes").addEventListener("click", toggleNotes);
+  $("#btn-ribbon-notes").addEventListener("click", toggleNotes);
+  $("#btn-gridlines").addEventListener("click", e => {
+    const on = $("#slide-canvas").classList.toggle("has-grid");
+    e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.classList.toggle("is-active", on);
+  });
+
+  function renderSorter() {
+    const g = $("#sorter-grid"); g.innerHTML = "";
+    $$(".thumb-item").forEach(t => {
+      const n = Number(t.dataset.slide), c = document.createElement("button");
+      c.type = "button"; c.className = "sorter-card" + (n === cur ? " is-selected" : "");
+      c.innerHTML = `<div style="font-size:11px;font-weight:600;color:var(--text-muted)">Slide ${n}</div>`;
+      const mini = t.querySelector(".thumb-mini").cloneNode(true); mini.style.width = "100%"; c.appendChild(mini);
+      c.addEventListener("click", () => { selectSlide(n); setView("normal"); });
+      g.appendChild(c);
+    });
+  }
+  const setView = v => {
+    const sort = v === "sorter";
+    $("#slide-canvas").hidden = sort; $("#sorter-grid").hidden = !sort; $("#stage").classList.toggle("is-sorter", sort);
+    if (sort) renderSorter();
+    $$("[data-view]").forEach(b => { const on = b.dataset.view === v; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
+  };
+  $$("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+
+  $("#notes-splitter").addEventListener("pointerdown", e => {
+    const y0 = e.clientY, h0 = $("#notes-pane").offsetHeight;
+    const move = ev => { $("#notes-pane").style.height = Math.max(52, Math.min(220, h0 - (ev.clientY - y0))) + "px"; };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  });
+
+  const renderChartPreview = () => {
+    const rows = $$("#chart-grid tbody tr").map(tr => ({ l: tr.cells[0].firstChild.value || "Item", v: Math.max(1, Number(tr.cells[1].firstChild.value) || 0) }));
+    const max = Math.max(...rows.map(r => r.v), 1), cols = ["#0F766E", "#115E59", "#475569", "#94A3B8"], svg = $("#chart-preview");
+    if (cType === "bar") {
+      svg.innerHTML = `<line x1="20" y1="138" x2="225" y2="138" stroke="#94A3B8"/>` + rows.map((r, i) => {
+        const h = Math.round((r.v / max) * 108), x = 32 + i * 48;
+        return `<rect x="${x}" y="${138 - h}" width="30" height="${h}" rx="2" fill="${cols[i % 4]}"/><text x="${x + 15}" y="153" text-anchor="middle" font-size="10" fill="#475569">${r.l.slice(0, 6)}</text>`;
+      }).join("");
+    } else if (cType === "line") {
+      const pts = rows.map((r, i) => `${36 + i * 56},${132 - Math.round((r.v / max) * 100)}`);
+      svg.innerHTML = `<line x1="20" y1="138" x2="225" y2="138" stroke="#94A3B8"/><polyline fill="none" stroke="#0F766E" stroke-width="2.5" points="${pts.join(" ")}"/>` +
+        pts.map((p, i) => `<circle cx="${p.split(",")[0]}" cy="${p.split(",")[1]}" r="4" fill="#0F766E"/><text x="${p.split(",")[0]}" y="153" text-anchor="middle" font-size="10" fill="#475569">${rows[i].l.slice(0, 6)}</text>`).join("");
+    } else {
+      const tot = rows.reduce((a, b) => a + b.v, 0); let ang = -Math.PI / 2;
+      svg.innerHTML = rows.map((r, i) => {
+        const a2 = ang + (r.v / tot) * Math.PI * 2, x1 = 120 + 54 * Math.cos(ang), y1 = 82 + 54 * Math.sin(ang);
+        const x2 = 120 + 54 * Math.cos(a2), y2 = 82 + 54 * Math.sin(a2), lg = a2 - ang > Math.PI ? 1 : 0; ang = a2;
+        return `<path d="M120,82 L${x1.toFixed(1)},${y1.toFixed(1)} A54,54 0 ${lg},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${cols[i % 4]}" stroke="#FFFFFF"/>`;
+      }).join("");
+    }
+  };
+  const openChart = type => {
+    cType = type || cType;
+    $$("[data-ctype]").forEach(b => b.classList.toggle("is-active", b.dataset.ctype === cType));
+    renderChartPreview(); $("#chart-dialog").hidden = false;
+  };
+  $("#btn-open-chart").addEventListener("click", () => openChart("bar"));
+  $$("[data-open-chart]").forEach(b => b.addEventListener("click", () => openChart(b.dataset.openChart)));
+  $$("[data-ctype]").forEach(b => b.addEventListener("click", () => openChart(b.dataset.ctype)));
+  $("#chart-grid").addEventListener("input", renderChartPreview);
+  const closeChart = () => { $("#chart-dialog").hidden = true; };
+  ["#btn-chart-close", "#btn-chart-cancel"].forEach(s => $(s).addEventListener("click", closeChart));
+  $("#btn-chart-insert").addEventListener("click", () => { msg(`Inserted ${cType} chart (mock)`); closeChart(); });
+  $("#chart-dialog").addEventListener("click", e => { if (e.target === $("#chart-dialog")) closeChart(); });
+
+  const cloneSlide = (n, box) => {
+    box.innerHTML = "";
+    const src = $(`[data-slide-view="${n}"]`);
+    if (!src) { box.innerHTML = `<div style="padding:24px;color:#64748B">End of presentation</div>`; return; }
+    const copy = src.cloneNode(true), scale = (box.clientWidth || 720) / 736;
+    copy.hidden = false; copy.querySelectorAll(".selectable").forEach(el => el.classList.remove("is-selected"));
+    copy.style.cssText = `width:736px;height:414px;transform-origin:top left;transform:scale(${scale.toFixed(4)})`;
+    box.appendChild(copy);
+  };
+  const renderPres = () => {
+    $("#pres-counter").textContent = `${pres} / 6`;
+    cloneSlide(pres, $("#pres-cur-box"));
+    cloneSlide(pres < 6 ? pres + 1 : 0, $("#pres-next-box"));
+    $("#pres-notes").textContent = notes[pres] || "No speaker notes for this slide.";
+  };
+  const openPresenter = start => {
+    pres = start === "current" ? cur : Number(start) || cur;
+    $("#presenter-overlay").hidden = false; renderPres();
+    tSec = 0; $("#pres-timer").textContent = "00:00"; clearInterval(tId);
+    tId = setInterval(() => { tSec++; $("#pres-timer").textContent = `${String(Math.floor(tSec / 60)).padStart(2, "0")}:${String(tSec % 60).padStart(2, "0")}`; }, 1000);
+  };
+  const closePresenter = () => { $("#presenter-overlay").hidden = true; clearInterval(tId); };
+  $("#btn-present-now").addEventListener("click", () => openPresenter("current"));
+  $$("[data-present]").forEach(b => b.addEventListener("click", () => { closeMenus(); openPresenter(b.dataset.present); }));
+  $("#pres-prev").addEventListener("click", () => { if (pres > 1) { pres--; renderPres(); } });
+  $("#pres-next").addEventListener("click", () => { if (pres < 6) { pres++; renderPres(); } });
+  $("#pres-end").addEventListener("click", closePresenter);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { closeMenus(); closeChart(); closePresenter(); }
+    if (!$("#presenter-overlay").hidden && e.key === "ArrowRight" && pres < 6) { pres++; renderPres(); }
+    if (!$("#presenter-overlay").hidden && e.key === "ArrowLeft" && pres > 1) { pres--; renderPres(); }
+  });
+})();
+</script>
+</body>
+</html>

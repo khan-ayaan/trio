@@ -1,50 +1,22 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="paper">
+<html lang="en" data-color-mode="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Trio Slides</title>
-  <link rel="stylesheet" href="style.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none';">
+  <title>Oratis</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/oratis-mark.svg" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/oratis-mark-dark.svg" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="./css/app.css">
+  <link rel="stylesheet" href="./css/slide.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-brand">
-      <span class="app-title">Trio Slides</span>
-      <span id="slide-count" class="slide-count" aria-live="polite">4 slides</span>
-      <a class="credit" href="https://github.com/Ayaan-software1" target="_blank" rel="noopener">by @Ayaan-software1</a>
-    </div>
-    <div class="topbar-actions">
-      <label for="theme-picker" class="control-label">Theme</label>
-      <select id="theme-picker" class="theme-picker" aria-label="Color theme">
-        <option value="paper">Paper</option>
-        <option value="ink">Ink</option>
-      </select>
-      <button type="button" id="present-btn" class="btn">Present</button>
-      <button type="button" id="print-btn" class="btn">Export PDF</button>
-    </div>
-  </header>
-
-  <main class="workspace">
-    <section class="editor-pane" aria-label="Markdown editor">
-      <label for="editor" class="sr-only">Slide Markdown</label>
-      <textarea id="editor" spellcheck="false" placeholder="Write Markdown here. Separate slides with ---"></textarea>
-    </section>
-
-    <section id="preview-pane" class="preview-pane" aria-label="Slide preview">
-      <div id="slides-list" class="slides-list"></div>
-    </section>
-  </main>
-
-  <div id="present-overlay" class="present-overlay" tabindex="-1" role="dialog" aria-modal="true" aria-label="Presentation view" hidden>
-    <div id="present-viewport" class="slide-viewport present-viewport">
-      <div id="present-canvas" class="slide-canvas">
-        <div id="present-body" class="slide-body"></div>
-      </div>
-    </div>
-    <div id="present-counter" class="present-counter" aria-live="polite">1 / 4</div>
-  </div>
-
-  <script src="markdown.js"></script>
-  <script src="app.js"></script>
+  <div id="storage-warning" class="storage-warning" role="alert" hidden>Can't save in this browser: changes will be lost when you close the tab</div>
+  <div id="app-root"></div>
+  <div id="overlay-root"></div>
+  <div id="print-root" aria-hidden="true"></div>
+  <div id="status-toast" class="status-toast" role="status" aria-live="polite" hidden></div>
+  <input id="global-image-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>

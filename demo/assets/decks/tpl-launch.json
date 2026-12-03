@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 1,
+  "id": "builtin-tpl-launch",
+  "title": "Beacon One — Product Launch",
+  "themeId": "slate",
+  "aspect": "16:9",
+  "slides": [
+    {
+      "id": "tl-1",
+      "layout": "pic-text",
+      "background": { "type": "theme", "value": "" },
+      "transition": { "type": "zoom", "duration": 600 },
+      "notes": "Open with the flagship hardware photo and the single headline benefit for night commuters.",
+      "elements": [
+        {
+          "id": "tl-1-bar",
+          "type": "shape",
+          "shape": "rect",
+          "x": 96,
+          "y": 170,
+          "w": 128,
+          "h": 10,
+          "rotation": 0,
+          "z": 0,
+          "fill": "theme-accent",
+          "stroke": "transparent",
+          "strokeWidth": 0,
+          "radius": 5
+        },
+        {
+          "id": "tl-1-title",
+          "type": "text",
+          "x": 96,
+          "y": 208,
+          "w": 660,
+          "h": 190,
+          "rotation": 0,
+          "z": 1,
+          "text": [{ "text": "Meet Beacon One", "bold": true }],
+          "fontSize": 72,
+          "lineHeight": 1.12,
+          "role": "title"
+        },
+        {
+          "id": "tl-1-sub",
+          "type": "text",
+          "x": 96,
+          "y": 410,
+          "w": 660,
+          "h": 160,
+          "rotation": 0,
+          "z": 2,
+          "text": [{ "text": "Cutoff-beam commuter bike light with 18-hour USB-C battery and tool-free alloy mount." }],
+          "fontSize": 30,
+          "lineHeight": 1.45,
+          "role": "caption"
+        },
+        {
+          "id": "tl-1-img",
+          "type": "image",
+          "x": 800,
+          "y": 144,
+          "w": 704,
+          "h": 612,
+          "rotation": 0,
+          "z": 3,
+          "src": "./assets/images/tpl-launch.jpg",
+          "fit": "cover",
+          "alt": "Matte black LED bike headlight mounted on handlebars with warm glowing beam"
+        }
+      ]
+    },
+    {
+      "id": "tl-2",
+      "layout": "title-body",
+      "background": { "type": "theme", "value": "" },
+      "transition": { "type": "push", "duration": 500 },
+      "notes": "Highlight key engineering specs tested against IP67 rain and rough winter roads.",
+      "elements": [
+        {
+          "id": "tl-2-title",
+          "type": "text",
+          "x": 96,
+          "y": 72,
+          "w": 1408,
+          "h": 92,
+          "rotation": 0,
+          "z": 0,
+          "text": [{ "text": "Key specifications", "bold": true }],
+          "fontSize": 56,
+          "role": "title"
+        },
+        {
+          "id": "tl-2-tbl",
+          "type": "table",
+          "x": 96,
+          "y": 200,
+          "w": 1408,
+          "h": 560,
+          "rotation": 0,
+          "z": 1,
+          "rows": 5,
+          "cols": 3,
+          "headerRow": true,
+          "cells": [
+            ["Feature", "Beacon One", "Previous generation"],
+            ["Peak output", "900 lumens (anti-glare cutoff)", "600 lumens"],
+            ["Runtime (commute mode)", "18 hours", "10 hours"],
+            ["Weather sealing", "IP67 machined aluminium", "IPX4 plastic"],
+            ["Charging port", "USB-C fast charge (2.5 hrs)", "Micro-USB (5 hrs)"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tl-3",
+      "layout": "title-body",
+      "background": { "type": "theme", "value": "" },
+      "transition": { "type": "fade", "duration": 500 },
+      "notes": "Explain how we are allocating launch-quarter distribution across direct web, bike shops, and fleet orders.",
+      "elements": [
+        {
+          "id": "tl-3-title",
+          "type": "text",
+          "x": 96,
+          "y": 72,
+          "w": 1408,
+          "h": 92,
+          "rotation": 0,
+          "z": 0,
+          "text": [{ "text": "Launch allocation by channel", "bold": true }],
+          "fontSize": 56,
+          "role": "title"
+        },
+        {
+          "id": "tl-3-chart",
+          "type": "chart",
+          "kind": "pie",
+          "x": 96,
+          "y": 192,
+          "w": 1408,
+          "h": 608,
+          "rotation": 0,
+          "z": 1,
+          "title": "First production batch (% of 10,000 units)",
+          "showValues": true,
+          "data": [
+            { "label": "Direct online", "value": 45 },
+            { "label": "Local bike shops", "value": 35 },
+            { "label": "City commuter fleets", "value": 20 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tl-4",
+      "layout": "blank",
+      "background": { "type": "theme", "value": "" },
+      "transition": { "type": "push", "duration": 500 },
+      "notes": "Review the 3-step rollout timeline with retail and marketing leads.",
+      "elements": [
+        {
+          "id": "tl-4-title",
+          "type": "text",
+          "x": 96,
+          "y": 72,
+          "w": 1408,
+          "h": 92,
+          "rotation": 0,
+          "z": 0,
+          "text": [{ "text": "Rollout timeline", "bold": true }],
+          "fontSize": 56,
+          "role": "title"
+        },
+        {
+          "id": "tl-4-b1",
+          "type": "shape",
+          "shape": "rect",
+          "x": 96,
+          "y": 290,
+          "w": 390,
+          "h": 280,
+          "rotation": 0,
+          "z": 1,
+          "fill": "theme-shape-fill",
+          "stroke": "theme-accent",
+          "strokeWidth": 4,
+          "radius": 16
+        },
+        {
+          "id": "tl-4-t1",
+          "type": "text",
+          "x": 120,
+          "y": 318,
+          "w": 342,
+          "h": 224,
+          "rotation": 0,
+          "z": 2,
+          "text": [
+            { "text": "Oct 1 — Pre-order\n\n", "bold": true, "color": "theme-accent" },
+            { "text": "Early-bird bundle opens for email subscribers and cycling clubs." }
+          ],
+          "fontSize": 28,
+          "lineHeight": 1.4,
+          "role": "body"
+        },
+        {
+          "id": "tl-4-a1",
+          "type": "shape",
+          "shape": "arrow",
+          "x": 500,
+          "y": 406,
+          "w": 90,
+          "h": 48,
+          "rotation": 0,
+          "z": 3,
+          "fill": "transparent",
+          "stroke": "theme-accent",
+          "strokeWidth": 5
+        },
+        {
+          "id": "tl-4-b2",
+          "type": "shape",
+          "shape": "rect",
+          "x": 605,
+          "y": 290,
+          "w": 390,
+          "h": 280,
+          "rotation": 0,
+          "z": 4,
+          "fill": "theme-shape-fill",
+          "stroke": "theme-accent",
+          "strokeWidth": 4,
+          "radius": 16
+        },
+        {
+          "id": "tl-4-t2",
+          "type": "text",
+          "x": 629,
+          "y": 318,
+          "w": 342,
+          "h": 224,
+          "rotation": 0,
+          "z": 5,
+          "text": [
+            { "text": "Oct 20 — Retail\n\n", "bold": true, "color": "theme-accent" },
+            { "text": "Demo units arrive at 140 partner bike shops with display stands." }
+          ],
+          "fontSize": 28,
+          "lineHeight": 1.4,
+          "role": "body"
+        },
+        {
+          "id": "tl-4-a2",
+          "type": "shape",
+          "shape": "arrow",
+          "x": 1009,
+          "y": 406,
+          "w": 90,
+          "h": 48,
+          "rotation": 0,
+          "z": 6,
+          "fill": "transparent",
+          "stroke": "theme-accent",
+          "strokeWidth": 5
+        },
+        {
+          "id": "tl-4-b3",
+          "type": "shape",
+          "shape": "rect",
+          "x": 1114,
+          "y": 290,
+          "w": 390,
+          "h": 280,
+          "rotation": 0,
+          "z": 7,
+          "fill": "theme-shape-fill",
+          "stroke": "theme-accent",
+          "strokeWidth": 4,
+          "radius": 16
+        },
+        {
+          "id": "tl-4-t3",
+          "type": "text",
+          "x": 1138,
+          "y": 318,
+          "w": 342,
+          "h": 224,
+          "rotation": 0,
+          "z": 8,
+          "text": [
+            { "text": "Nov 5 — Ship all\n\n", "bold": true, "color": "theme-accent" },
+            { "text": "General availability worldwide at $79 MSRP." }
+          ],
+          "fontSize": 28,
+          "lineHeight": 1.4,
+          "role": "body"
+        }
+      ]
+    },
+    {
+      "id": "tl-5",
+      "layout": "title",
+      "background": { "type": "theme", "value": "" },
+      "transition": { "type": "fade", "duration": 500 },
+      "notes": "End with launch pricing and team Q&A.",
+      "elements": [
+        {
+          "id": "tl-5-title",
+          "type": "text",
+          "x": 160,
+          "y": 300,
+          "w": 1280,
+          "h": 130,
+          "rotation": 0,
+          "z": 0,
+          "text": [{ "text": "Ride bright. Ride safe.", "bold": true }],
+          "fontSize": 72,
+          "align": "center",
+          "valign": "middle",
+          "role": "title"
+        },
+        {
+          "id": "tl-5-sub",
+          "type": "text",
+          "x": 240,
+          "y": 454,
+          "w": 1120,
+          "h": 110,
+          "rotation": 0,
+          "z": 1,
+          "text": [{ "text": "Beacon One · Shipping November 2026" }],
+          "fontSize": 32,
+          "align": "center",
+          "valign": "top",
+          "role": "caption"
+        }
+      ]
+    }
+  ]
+}

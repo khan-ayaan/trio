@@ -29,20 +29,44 @@ Claude does not do the bulk work itself while this mode is in use. `scripts/trio
    - Constraints: style to match, libraries allowed, no new dependencies unless stated
    - **Never commit, push, deploy or delete files.** Leave changes in the working tree.
    - agy in print mode cannot ask for permission, so shell commands are auto-denied. Tell it to use file tools only, and check `denied_actions` in the JSON: a run can say SUCCESS and still have written nothing.
+   - **Exact text.** Any words the user will see (slide text, headings, labels, emails, links, names,
+     numbers) go in the brief word for word, under an "Exact text" section. Never describe content
+     ("a slide about the founders"): agy fills gaps with invented facts that look right. If you don't
+     have the facts, ask the user before briefing.
    - Acceptance criteria Claude will check
-   - "When done, reply with: the list of files you changed and one line per change."
+   - `scripts/trio.ps1 build` appends a footer telling agy to write `[TODO: …]` for any missing fact,
+     never to say it works, and to end with "Changed / Not done / Unverified" lists. If you call
+     `agy` directly, add that footer yourself.
+
+   **Why agy says "it worked" when it didn't:** in headless mode it can't run, build or open anything,
+   so "done" only means "I edited the files". It also reports what it meant to do rather than what it
+   did, and it fills missing facts with plausible ones. Treat its report as a list of claims: the check
+   below and Codex's test are the evidence.
 3. **Dispatch.** From the project folder (use `& "$env:LOCALAPPDATA\agy\bin\agy.exe"` if `agy` is not on `PATH`):
    ```powershell
    agy -p (Get-Content "<brief.md>" -Raw) --mode accept-edits --output-format json --print-timeout 0
    ```
    - Long tasks: run with `run_in_background` and wait for the notification. Do not poll.
    - Keep `conversation_id` from the JSON output for follow-ups.
-   - Extra folders: `--add-dir <path>`. Harder tasks: `--effort high`.
+   - Extra folders: `--add-dir <path>`. Harder tasks: `--effort high`, but only if the current
+     model supports it. Otherwise agy stops at once with "--effort is not supported for the current model".
+   - Orchestrator models (`agy models` lists them) ignore `--effort`. A planner model plans and an executor
+     model writes the code, each with its own effort. Set them once with `/model` in an interactive `agy`
+     (Tab switches to the executor), which saves `"orchestrator": {"planner": "Gemini 4 Neon (XHigh)",
+     "executor": "Gemini 4 Hydrogen (XHigh)"}` in `~/.gemini/antigravity-cli/settings.json`. agy accepts
+     unknown model names there without an error, so copy the names exactly as `/model` shows them.
    - Do not use `--dangerously-skip-permissions` unless the user asks for it on that specific task.
-4. **Codex review (second opinion).** For anything beyond a small change, run the Codex review
-   from the `codex-reviewer` skill first and read only its short findings file.
-5. **Review (Claude).** Check the real result, not agy's report: spot-check Codex's findings,
-   look at the changed files, run build/tests/lint yourself, check the acceptance criteria.
+4. **Check in three layers, cheapest first.**
+   1. **Script (free):** `scripts/trio.ps1 check -TextFrom <brief.md>` validates JSON, JS syntax,
+      `[TODO` markers, and that every visible string and every link comes from the brief. Send
+      failures straight back to agy. Don't spend tokens on anything else until this passes.
+   2. **Codex (GPT tokens, not Claude's):** for anything beyond a small change, run the review and
+      the test from the `codex-reviewer` skill and read only their short reports.
+   3. **Claude sign-off:** see step 5.
+5. **Review (Claude).** Check the real result, not agy's report: spot-check Codex's findings and
+   check the acceptance criteria. Keep it cheap: read text (page text, the JSON, `git diff --stat`)
+   rather than taking screenshots, and take screenshots **once, at the end**, of the key screens at
+   desktop and mobile width. Never take a screenshot after every step.
 6. **Correct.** Send fixes back to the same conversation instead of fixing yourself:
    `agy -p "<what's wrong + exact fix wanted>" --conversation <id> --mode accept-edits`.
    Small one-line fixes are cheaper to just do directly.

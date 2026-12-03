@@ -18,6 +18,23 @@ Roles: **Claude** = architect/manager (plan, brief, final sign-off). **Antigravi
    ```
 4. Copy this folder to `~/.claude/skills/codex-reviewer/`.
 
+## Model and effort per job
+`scripts/trio.ps1` takes these from `$HOME\.trio\models.json` (the user's choice, made with the
+`trio-setup` skill) or else `trio.models.json` (the defaults below). See the current ones with
+`pwsh scripts/trio.ps1 models`; pass `-CodexModel` / `-CodexEffort` to override one run. Calling
+`codex` directly, add `-m <model> -c 'model_reasoning_effort="<effort>"'` right after `exec`.
+
+| Job | Model | Effort | Why |
+|---|---|---|---|
+| Review | `gpt-6.2-sol` | medium | Everyday coding model, cheaper per token than Astra |
+| Test | `gpt-6.2-sol` | low | Runs a script and reports; little thinking needed |
+| Images | `gpt-6.2-sol` | low | The image tool does the work, not the chat model |
+| Escalation fix | `gpt-6.2-astra` | high | Hard bugs across files; rare, so the cost is fine |
+
+Never use xhigh or above unless the user asks. GPT-6.1 Sol scored about the same as GPT-6.2
+Astra on the Artificial Analysis Coding Agent Index at a third of the cost (Dec 2026), so
+don't use Astra as the default.
+
 ## Finding the binary
 When installed via the Codex desktop app on Windows, Codex is not on `PATH` and its folder name changes on app updates. If `codex` is not on `PATH`, resolve it with:
 ```powershell
@@ -46,6 +63,20 @@ Then Claude:
 - Treats findings as claims, not facts. Spot-check each serious one against the code before acting.
 - Sends real issues back to agy (same conversation) to fix. Drops false positives.
 - Runs build/tests itself for the final sign-off.
+
+## 1b. Test after agy (script first, then Codex; Claude reads 15 lines)
+```powershell
+pwsh -File scripts/trio.ps1 test -TextFrom <brief.md> [-Files a,b] [-Url http://127.0.0.1:<port>/] -Out .trio/codex-test.md
+```
+- The free script check runs first (JSON, JS syntax, `[TODO`, text and links against the brief).
+  If it fails, Codex is not called and no GPT tokens are spent.
+- Then Codex (read-only, `gpt-6.2-sol` low) uses `node` fetch to confirm the URL and every file the
+  changes reference return HTTP 200, and reads the changed files for runtime errors (bad paths,
+  undefined names, missing elements, handlers never attached). It replies in at most 15 lines starting with
+  PASS or FAIL. Start the local server yourself first. Tested Dec 2026: about 80 s per run.
+- **What Codex cannot do headless:** it has no browser tool, and its sandbox cannot start `pwsh`
+  (installed as a Store app), but it can run `node`. So layout problems (overlap, cut-off text, mobile
+  width) still need Claude's final look: desktop and mobile screenshots, once, at the end.
 
 ## 2. Escalation: agy failed to fix a bug twice
 Hand that one bug to Codex instead of spending Claude tokens on it:

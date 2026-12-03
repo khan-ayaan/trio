@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "id": "builtin-tpl-travel",
+  "title": "Five Days in the Alpine Lakes",
+  "themeId": "sand",
+  "aspect": "16:9",
+  "slides": [
+    {
+      "id": "tt-1",
+      "layout": "pic-text",
+      "background": { "type": "theme", "value": "" },
+      "transition": { "type": "fade", "duration": 600 },
+      "notes": "Set the scene for the trip: when you travelled, who joined, and the overall route.",
+      "elements": [
+        {
+          "id": "tt-1-title",
+          "type": "text",
+          "x": 96,
+          "y": 200,
+          "w": 660,
+          "h": 210,
+          "rotation": 0,
+          "z": 0,
+          "text": [{ "text": "Five Days in the Alpine Lakes", "bold": true }],
+          "fontSize": 64,
+          "lineHeight": 1.12,
+          "role": "title"
+        },
+        {
+          "id": "tt-1-sub",
+          "type": "text",
+          "x": 96,
+          "y": 430,
+          "w": 660,
+          "h": 140,
+          "rotation": 0,
+          "z": 1,
+          "text": [{ "text": "Autumn trail notes, sunrise crossings, and favourite camps" }],
+          "fontSize": 32,
+          "lineHeight": 1.4,
+          "role": "caption"
+        },
+        {
+          "id": "tt-1-img",
+          "type": "image",
+          "x": 800,
+          "y": 144,
+          "w": 704,
+          "h": 612,
+          "rotation": 0,
+          "z": 2,
+          "src": "./assets/images/tpl-travel.jpg",
+          "fit": "cover",
+          "alt": "Wooden rowboat moored on a calm mountain lake at sunrise"
+        }
+      ]
+    },
+    {
+      "id": "tt-2",
+      "layout": "pic-text",
+      "background": { "type": "theme", "value": "" },
+      "transition": { "type": "push", "duration": 500 },
+      "notes": "Share a memorable morning on the forested ridge trail.",
+      "elements": [
+        {
+          "id": "tt-2-title",
+          "type": "text",
+          "x": 96,
+          "y": 72,
+          "w": 1408,
+          "h": 92,
+          "rotation": 0,
+          "z": 0,
+          "text": [{ "text": "Day 2: Through the Cedar Pass", "bold": true }],
+          "fontSize": 56,
+          "role": "title"
+        },
+        {
+          "id": "tt-2-body",
+          "type": "text",
+          "x": 96,
+          "y": 196,
+          "w": 660,
+          "h": 600,
+          "rotation": 0,
+          "z": 1,
+          "text": [
+            { "text": "Morning mist cleared just as we climbed past the old timber footbridge.\n\n" },
+            { "text": "• 14.5 km total distance\n• 620 m elevation gain\n• Best break: hot cocoa beside the lower tarn" }
+          ],
+          "fontSize": 30,
+          "lineHeight": 1.5,
+          "fill": "theme-surface",
+          "stroke": "theme-border",
+          "role": "body"
+        },
+        {
+          "id": "tt-2-img",
+          "type": "image",
+          "x": 796,
+          "y": 196,
+          "w": 708,
+          "h": 600,
+          "rotation": 0,
+          "z": 2,
+          "src": "./assets/images/lib-forest.jpg",
+          "fit": "cover",
+          "alt": "Sunlight beams shining through tall pines along a mossy forest trail"
+        }
+      ]
+    },
+    {
+      "id": "tt-3",
+      "layout": "title-body",
+      "background": { "type": "theme", "value": "" },
+      "transition": { "type": "fade", "duration": 500 },
+      "notes": "Quick itinerary recap with distances and overnight stops.",
+      "elements": [
+        {
+          "id": "tt-3-title",
+          "type": "text",
+          "x": 96,
+          "y": 72,
+          "w": 1408,
+          "h": 92,
+          "rotation": 0,
+          "z": 0,
+          "text": [{ "text": "Route & daily log", "bold": true }],
+          "fontSize": 56,
+          "role": "title"
+        },
+        {
+          "id": "tt-3-tbl",
+          "type": "table",
+          "x": 96,
+          "y": 200,
+          "w": 1408,
+          "h": 576,
+          "rotation": 0,
+          "z": 1,
+          "rows": 5,
+          "cols": 4,
+          "headerRow": true,
+          "cells": [
+            ["Day", "Section", "Distance", "Camp"],
+            ["Day 1", "Trailhead to Mirror Cove", "9.2 km", "Lakeside meadow"],
+            ["Day 2", "Mirror Cove via Cedar Pass", "14.5 km", "Upper ridge shelter"],
+            ["Day 3", "Ridge loop & tarn swim", "11.0 km", "Upper ridge shelter"],
+            ["Day 4–5", "River valley descent", "12.8 km", "Return to village"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tt-4",
+      "layout": "title",
+      "background": { "type": "theme", "value": "" },
+      "transition": { "type": "zoom", "duration": 500 },
+      "notes": "Share practical packing advice for friends thinking of hiking this loop.",
+      "elements": [
+        {
+          "id": "tt-4-bar",
+          "type": "shape",
+          "shape": "rect",
+          "x": 720,
+          "y": 240,
+          "w": 160,
+          "h": 10,
+          "rotation": 0,
+          "z": 0,
+          "fill": "theme-accent",
+          "stroke": "transparent",
+          "strokeWidth": 0,
+          "radius": 5
+        },
+        {
+          "id": "tt-4-title",
+          "type": "text",
+          "x": 160,
+          "y": 280,
+          "w": 1280,
+          "h": 130,
+          "rotation": 0,
+          "z": 1,
+          "text": [{ "text": "What to pack next time", "bold": true }],
+          "fontSize": 66,
+          "align": "center",
+          "valign": "middle",
+          "role": "title"
+        },
+        {
+          "id": "tt-4-sub",
+          "type": "text",
+          "x": 220,
+          "y": 436,
+          "w": 1160,
+          "h": 220,
+          "rotation": 0,
+          "z": 2,
+          "text": [{ "text": "Light wool layers for frosty mornings, trekking poles for the cedar descent, and a dry bag for boat crossings." }],
+          "fontSize": 32,
+          "lineHeight": 1.48,
+          "align": "center",
+          "valign": "top",
+          "role": "caption"
+        }
+      ]
+    }
+  ]
+}

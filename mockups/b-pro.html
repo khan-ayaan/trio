@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trio Slides — Harbor Coffee Roasters, Q3 review</title>
+<style>
+  :root {
+    --bg-app: #141416;
+    --bg-panel: #1C1C1F;
+    --bg-hover: #242428;
+    --bg-active: #2C2C32;
+    --border: #2A2A2E;
+    --text: #E6E6E9;
+    --muted: #9A9AA2;
+    --accent: #4C8DFF;
+    --accent-hover: #3B7DF0;
+    --slide-bg: #FFFFFF;
+    --slide-fg: #161618;
+    --slide-muted: #5A5A62;
+    --slide-surface: #F4F4F6;
+    --slide-line: #E0E0E5;
+    --slide-scale: 1;
+    --shadow-float: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 0 1px #2A2A2E;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg-app);
+    color: var(--text);
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    font-size: 12px;
+    line-height: 1.4;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select, textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background-color 0.1s ease, border-color 0.1s ease;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 1.5px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .num, input[type="number"], .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  svg.ico {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+    flex-shrink: 0;
+  }
+
+  kbd {
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 4px;
+    line-height: 1.2;
+  }
+
+  /* Top Bar (40px) */
+  .topbar {
+    height: 40px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) auto minmax(260px, 1fr);
+    align-items: center;
+    padding: 0 10px;
+    gap: 8px;
+    position: relative;
+    z-index: 30;
+  }
+
+  .top-left, .top-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .top-right { justify-content: flex-end; }
+
+  .btn-h28 {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    color: var(--text);
+  }
+  .btn-h28:hover { background: var(--bg-hover); }
+  .btn-icon {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--muted);
+  }
+  .btn-icon:hover { background: var(--bg-hover); color: var(--text); }
+
+  .btn-ghost {
+    height: 28px;
+    padding: 0 8px;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-ghost:hover { background: var(--bg-hover); }
+
+  .doc-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-right: 4px;
+  }
+  .app-label {
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .doc-sep { color: var(--border); }
+  .file-name {
+    color: var(--text);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .divider-v {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+
+  /* Center Tool Strip */
+  .tool-strip {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 2px;
+  }
+  .tool-btn {
+    width: 28px;
+    height: 26px;
+    border-radius: 3px;
+    color: var(--muted);
+  }
+  .tool-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .tool-btn.is-active {
+    background: var(--accent);
+    color: #FFFFFF;
+  }
+
+  /* Present Split Button */
+  .split-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--accent);
+  }
+  .split-main {
+    height: 28px;
+    padding: 0 10px;
+    color: #FFFFFF;
+    font-weight: 600;
+    border-radius: 0;
+  }
+  .split-main:hover, .split-caret:hover { background: var(--accent-hover); }
+  .split-caret {
+    width: 24px;
+    height: 28px;
+    color: #FFFFFF;
+    border-left: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 0;
+  }
+
+  .cmd-trigger {
+    height: 28px;
+    padding: 0 8px;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    gap: 6px;
+  }
+  .cmd-trigger:hover { background: var(--bg-hover); color: var(--text); }
+
+  /* Main 3-Column Workspace */
+  .workspace {
+    height: calc(100vh - 40px);
+    display: grid;
+    grid-template-columns: 220px 1fr 268px;
+    min-height: 0;
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .panel-left { border-right: 1px solid var(--border); }
+  .panel-right { border-left: 1px solid var(--border); }
+
+  /* Panel Tabs */
+  .panel-tabs {
+    height: 36px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    height: 36px;
+    border-radius: 0;
+    color: var(--muted);
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--bg-hover); }
+  .tab-btn.is-active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+
+  .tab-pane {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .tab-pane.is-active { display: flex; }
+
+  /* Slides Sidebar */
+  .side-actions {
+    height: 36px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .reorder-hint {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .slide-list {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+
+  .thumb-item {
+    display: grid;
+    grid-template-columns: 14px 18px 1fr;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    text-align: left;
+    background: transparent;
+    width: 100%;
+  }
+  .thumb-item:hover { background: var(--bg-hover); }
+  .thumb-item.is-selected {
+    background: var(--bg-active);
+    border-color: var(--accent);
+  }
+  .thumb-grip {
+    color: var(--muted);
+    cursor: grab;
+    display: flex;
+    align-items: center;
+  }
+  .thumb-num {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+  .thumb-item.is-selected .thumb-num { color: var(--text); font-weight: 600; }
+
+  .thumb-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .thumb-box {
+    aspect-ratio: 16 / 9;
+    background: #FFFFFF;
+    color: #161618;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 6px 7px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .thumb-item.is-selected .thumb-box { border-color: var(--accent); }
+  .thumb-caption {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .thumb-item.is-selected .thumb-caption { color: var(--text); }
+
+  .mini-h { font-size: 7px; font-weight: 700; line-height: 1.2; margin-bottom: 3px; }
+  .mini-sub { font-size: 5.5px; color: #5A5A62; }
+  .mini-split { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-items: center; }
+  .mini-lines span { display: block; height: 2px; background: #D4D4D8; margin-bottom: 2px; border-radius: 1px; }
+  .mini-media { height: 22px; background: #F4F4F6; border: 1px solid #D4D4D8; border-radius: 2px; }
+  .mini-bars { display: flex; align-items: flex-end; gap: 3px; height: 22px; padding-top: 2px; }
+  .mini-bars i { flex: 1; background: #4C8DFF; border-radius: 1px 1px 0 0; display: block; }
+  .mini-tbl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; }
+  .mini-tbl i { height: 4px; background: #D4D4D8; display: block; }
+
+  /* Layers Tab */
+  .layers-head {
+    height: 32px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .layer-list {
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .layer-row {
+    height: 28px;
+    display: grid;
+    grid-template-columns: 18px 1fr 24px 24px;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+  }
+  .layer-row:hover { background: var(--bg-hover); }
+  .layer-row.is-selected {
+    background: var(--bg-active);
+    border-color: var(--accent);
+  }
+  .layer-name {
+    background: transparent;
+    border: none;
+    justify-content: flex-start;
+    height: 26px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+  }
+  .layer-toggle {
+    width: 24px;
+    height: 24px;
+    color: var(--muted);
+  }
+  .layer-toggle:hover { color: var(--text); background: var(--bg-hover); }
+  .layer-toggle.is-off { color: var(--accent); }
+
+  /* Center Stage + Notes */
+  .center-col {
+    background: var(--bg-app);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .canvas-viewport {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow: auto;
+    position: relative;
+  }
+
+  .slide-stage {
+    width: 720px;
+    height: 405px;
+    background: var(--slide-bg);
+    color: var(--slide-fg);
+    border: 1px solid var(--border);
+    position: relative;
+    flex-shrink: 0;
+    transform: scale(var(--slide-scale));
+    transform-origin: center center;
+  }
+
+  .slide-scene {
+    display: none;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    padding: 40px 56px;
+  }
+  .slide-scene.is-active { display: block; }
+  .is-hidden-layer { opacity: 0.14; }
+
+  .s-kicker {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .s-title-hero {
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin: 0 0 12px;
+    line-height: 1.1;
+  }
+  .s-subtitle {
+    font-size: 18px;
+    color: var(--slide-muted);
+    margin: 0;
+  }
+  .s-h1 {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .s-footer {
+    position: absolute;
+    left: 56px;
+    right: 56px;
+    bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--slide-muted);
+    border-top: 1px solid var(--slide-line);
+    padding-top: 8px;
+  }
+
+  /* Slide 2 Selected Title Box */
+  .selectable-title {
+    position: absolute;
+    left: 56px;
+    top: 42px;
+    width: 608px;
+    height: 48px;
+    padding: 6px 8px;
+    cursor: text;
+    display: flex;
+    align-items: center;
+  }
+  .sel-box {
+    display: none;
+    position: absolute;
+    inset: -1px;
+    border: 1.5px solid var(--accent);
+    pointer-events: none;
+  }
+  .selectable-title.is-selected .sel-box { display: block; }
+
+  .sel-handle {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    background: #FFFFFF;
+    border: 1.5px solid var(--accent);
+  }
+  .h-nw { top: -4px; left: -4px; }
+  .h-n  { top: -4px; left: calc(50% - 3.5px); }
+  .h-ne { top: -4px; right: -4px; }
+  .h-e  { top: calc(50% - 3.5px); right: -4px; }
+  .h-se { bottom: -4px; right: -4px; }
+  .h-s  { bottom: -4px; left: calc(50% - 3.5px); }
+  .h-sw { bottom: -4px; left: -4px; }
+  .h-w  { top: calc(50% - 3.5px); left: -4px; }
+
+  .rot-stem {
+    position: absolute;
+    left: calc(50% - 0.75px);
+    top: -18px;
+    width: 1.5px;
+    height: 14px;
+    background: var(--accent);
+  }
+  .rot-handle {
+    position: absolute;
+    left: calc(50% - 4.5px);
+    top: -26px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 1.5px solid var(--accent);
+  }
+
+  .s2-grid {
+    position: absolute;
+    left: 56px;
+    right: 56px;
+    top: 112px;
+    bottom: 54px;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 28px;
+    align-items: center;
+  }
+  .s2-bullets {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .s2-bullets strong { font-weight: 600; }
+  .s2-img-box {
+    height: 214px;
+    background: var(--slide-surface);
+    border: 1px solid var(--slide-line);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--slide-muted);
+    font-size: 11px;
+  }
+
+  /* Slide 4 Table */
+  .s4-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 26px;
+    font-size: 14px;
+  }
+  .s4-table th, .s4-table td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--slide-line);
+  }
+  .s4-table th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--slide-muted);
+    background: var(--slide-surface);
+    border-top: 1px solid var(--slide-line);
+  }
+  .s4-table td.num { text-align: right; }
+  .s4-table th.num { text-align: right; }
+
+  /* Slide 5 Two Column */
+  .s5-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin-top: 26px;
+  }
+  .s5-card {
+    background: var(--slide-surface);
+    border: 1px solid var(--slide-line);
+    border-radius: 6px;
+    padding: 18px;
+  }
+  .s5-card h3 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .s5-card ul {
+    margin: 0;
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--slide-muted);
+  }
+
+  /* Speaker Notes Drawer */
+  .notes-drawer {
+    height: 120px;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .notes-drawer.is-collapsed { height: 32px; }
+  .notes-bar {
+    height: 32px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .notes-drawer.is-collapsed .notes-bar { border-bottom: none; }
+  .notes-toggle {
+    height: 24px;
+    padding: 0 6px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .notes-toggle:hover { background: var(--bg-hover); }
+  .notes-meta { font-size: 11px; color: var(--muted); }
+  .notes-input {
+    flex: 1;
+    width: 100%;
+    border: none;
+    resize: none;
+    background: transparent;
+    padding: 8px 12px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .notes-drawer.is-collapsed .notes-input { display: none; }
+
+  /* Right Inspector */
+  .insp-sel-tag {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .insp-sel-tag strong { color: var(--text); font-weight: 600; }
+
+  .insp-sec { border-bottom: 1px solid var(--border); }
+  .sec-hdr {
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    justify-content: space-between;
+    font-weight: 600;
+    color: var(--text);
+    border-radius: 0;
+  }
+  .sec-hdr:hover { background: var(--bg-hover); }
+  .sec-hdr svg { color: var(--muted); transition: transform 0.1s ease; }
+  .sec-hdr[aria-expanded="false"] svg { transform: rotate(-90deg); }
+  .sec-body {
+    padding: 4px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sec-body.is-collapsed { display: none; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .icon-row { display: flex; align-items: center; gap: 2px; }
+
+  .ctl-group {
+    display: flex;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px;
+    gap: 1px;
+  }
+  .ctl-seg {
+    flex: 1;
+    height: 24px;
+    border-radius: 3px;
+    color: var(--muted);
+  }
+  .ctl-seg:hover { background: var(--bg-hover); color: var(--text); }
+  .ctl-seg.is-active { background: var(--bg-active); color: var(--accent); }
+
+  .field {
+    height: 28px;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    gap: 5px;
+    min-width: 0;
+  }
+  .field:focus-within { border-color: var(--accent); }
+  .field-lbl {
+    color: var(--muted);
+    font-size: 11px;
+    flex-shrink: 0;
+    user-select: none;
+  }
+  .field input, .field select {
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    height: 24px;
+  }
+  .field select option { background: var(--bg-panel); color: var(--text); }
+
+  .swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+  }
+  .check-row input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 14px;
+    height: 14px;
+    margin: 0;
+  }
+
+  /* Theme & Layout Grids */
+  .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .theme-card {
+    height: 36px;
+    padding: 0 8px;
+    justify-content: flex-start;
+    gap: 7px;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+  }
+  .theme-card:hover { background: var(--bg-hover); }
+  .theme-card.is-active { border-color: var(--accent); }
+  .theme-chip {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    padding: 2px;
+  }
+  .theme-chip i { display: block; width: 100%; height: 3px; border-radius: 1px; }
+
+  .layout-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .layout-btn {
+    height: 34px;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    flex-direction: column;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .layout-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .layout-btn.is-active { border-color: var(--accent); color: var(--text); }
+
+  /* Floating Layers (Menus, Popovers, Modals, Command Palette, Tooltip, Toast) */
+  .dropdown-menu, .popover {
+    position: fixed;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: var(--shadow-float);
+    padding: 4px;
+    z-index: 120;
+    display: none;
+    min-width: 184px;
+  }
+  .dropdown-menu.is-open, .popover.is-open { display: block; }
+  .menu-item {
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    justify-content: space-between;
+    color: var(--text);
+  }
+  .menu-item:hover { background: var(--bg-hover); }
+  .menu-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+  .popover { padding: 10px; min-width: 170px; }
+  .table-pick-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 22px);
+    gap: 4px;
+    margin: 8px 0;
+  }
+  .table-pick-grid span {
+    height: 16px;
+    border: 1px solid var(--accent);
+    background: rgba(76, 141, 255, 0.16);
+    border-radius: 2px;
+  }
+
+  .scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .scrim.is-open { display: flex; }
+
+  .cmd-palette {
+    width: 520px;
+    max-width: 100%;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow-float);
+    overflow: hidden;
+    align-self: flex-start;
+    margin-top: 72px;
+  }
+  .cmd-search {
+    height: 42px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cmd-search input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 13px;
+  }
+  .cmd-list { max-height: 320px; overflow-y: auto; padding: 6px; }
+  .cmd-group {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    padding: 6px 8px 4px;
+  }
+  .cmd-item {
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    justify-content: space-between;
+    color: var(--text);
+  }
+  .cmd-item.is-active, .cmd-item:hover {
+    background: var(--bg-hover);
+  }
+  .cmd-item.is-active {
+    background: rgba(76, 141, 255, 0.18);
+    border-color: var(--accent);
+  }
+
+  /* Insert Chart Modal */
+  .modal-card {
+    width: 640px;
+    max-width: 100%;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow-float);
+    overflow: hidden;
+  }
+  .modal-hdr {
+    height: 40px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+  }
+  .modal-body {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    gap: 14px;
+  }
+  .chart-grid-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+  }
+  .chart-grid-tbl th {
+    text-align: left;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    padding-bottom: 4px;
+  }
+  .chart-grid-tbl td { padding: 2px 0; }
+  .chart-grid-tbl input {
+    width: 100%;
+    height: 28px;
+    background: var(--bg-app);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0 7px;
+  }
+  .chart-preview-card {
+    background: #FFFFFF;
+    color: #161618;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .modal-ftr {
+    height: 46px;
+    padding: 0 14px;
+    background: var(--bg-app);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .btn-primary {
+    height: 28px;
+    padding: 0 12px;
+    background: var(--accent);
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  /* Presenter View */
+  .presenter {
+    position: fixed;
+    inset: 0;
+    background: var(--bg-app);
+    z-index: 300;
+    display: none;
+    flex-direction: column;
+  }
+  .presenter.is-open { display: flex; }
+  .pres-bar {
+    height: 44px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pres-controls { display: flex; align-items: center; gap: 8px; }
+  .pres-main {
+    flex: 1;
+    min-height: 0;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 16px;
+  }
+  .pres-current-wrap {
+    grid-row: 1 / 3;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  .pres-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .pres-slide-box {
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    max-height: calc(100vh - 110px);
+    background: var(--slide-bg);
+    color: var(--slide-fg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+  }
+  .pres-slide-box .slide-scene, .pres-next-box .slide-scene { display: block; }
+  .pres-slide-box .sel-box, .pres-next-box .sel-box { display: none !important; }
+  .pres-next-box {
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    background: var(--slide-bg);
+    color: var(--slide-fg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+  }
+  .pres-notes-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .pres-notes-text { font-size: 14px; line-height: 1.55; margin: 0; }
+
+  #tooltip {
+    position: fixed;
+    background: var(--bg-hover);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 7px;
+    font-size: 11px;
+    box-shadow: var(--shadow-float);
+    pointer-events: none;
+    z-index: 400;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    box-shadow: var(--shadow-float);
+    z-index: 410;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="top-left">
+    <button class="btn-h28" id="appMenuBtn" aria-label="Application menu" aria-haspopup="menu" aria-expanded="false" data-menu="appMenu">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="2" y="2.5" width="4.5" height="11" rx="1"/>
+        <rect x="8.5" y="2.5" width="5.5" height="5" rx="1"/>
+        <rect x="8.5" y="9" width="5.5" height="4.5" rx="1"/>
+      </svg>
+      <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+    </button>
+    <div class="doc-title">
+      <span class="app-label">Trio Slides</span>
+      <span class="doc-sep">/</span>
+      <span class="file-name" title="Harbor Coffee Roasters, Q3 review">Harbor Coffee Roasters, Q3 review</span>
+    </div>
+    <span class="divider-v"></span>
+    <button class="btn-icon" id="undoBtn" aria-label="Undo" data-tip="Undo" data-kbd="Ctrl+Z">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 5H2.5v2.5M2.5 5C4.2 3.4 6.5 2.8 8.8 3.2c2.5.4 4.4 2.5 4.4 5s-1.9 4.5-4.4 4.8H6"/></svg>
+    </button>
+    <button class="btn-icon" id="redoBtn" aria-label="Redo" data-tip="Redo" data-kbd="Ctrl+Y">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 5h2.5v2.5M13.5 5C11.8 3.4 9.5 2.8 7.2 3.2 4.7 3.6 2.8 5.7 2.8 8.2s1.9 4.5 4.4 4.8H10"/></svg>
+    </button>
+  </div>
+
+  <div class="tool-strip" role="toolbar" aria-label="Slide tools">
+    <button class="tool-btn is-active" data-tool="select" aria-label="Select (V)" data-tip="Select" data-kbd="V">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5l8 5.2-3.6 1 1.7 4-1.6.7-1.7-4-2.8 2.3z"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="text" aria-label="Text (T)" data-tip="Text" data-kbd="T">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M8 3.5v9M5.5 12.5h5"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="rect" aria-label="Rectangle (R)" data-tip="Rectangle" data-kbd="R">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="9" rx="1"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="ellipse" aria-label="Ellipse (O)" data-tip="Ellipse" data-kbd="O">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="line" aria-label="Line (L)" data-tip="Line" data-kbd="L">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="arrow" aria-label="Arrow (A)" data-tip="Arrow" data-kbd="A">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M8 3h5v5"/></svg>
+    </button>
+    <button class="tool-btn" data-tool="image" aria-label="Image (I)" data-tip="Image" data-kbd="I">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1"/><circle cx="5.8" cy="6.2" r="1"/><path d="M3.5 11.5l3.2-3 2.5 2.2 1.8-1.5 2 2.3"/></svg>
+    </button>
+    <button class="tool-btn" id="tableToolBtn" data-tool="table" data-menu="tablePopover" aria-label="Table (G)" data-tip="Table" data-kbd="G">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1"/><path d="M2.5 6.5h11M2.5 10h11M6.2 3v10M9.8 3v10"/></svg>
+    </button>
+    <button class="tool-btn" id="chartToolBtn" data-tool="chart" aria-label="Chart (C)" data-tip="Chart" data-kbd="C">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13V8.5M8 13V4M13 13V6.5M2 13h12"/></svg>
+    </button>
+  </div>
+
+  <div class="top-right">
+    <button class="cmd-trigger" id="cmdBtn" aria-label="Open command palette (Ctrl+K)">
+      <svg class="ico" viewBox="0 0 16 16" style="width:14px;height:14px" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/></svg>
+      <kbd>Ctrl K</kbd>
+    </button>
+    <button class="btn-ghost num" id="zoomBtn" data-menu="zoomMenu" aria-label="Zoom level" aria-haspopup="menu">
+      <span id="zoomLabel">100%</span>
+      <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+    </button>
+    <button class="btn-ghost" id="exportBtn" data-menu="exportMenu" aria-label="Export presentation" aria-haspopup="menu">
+      <span>Export</span>
+      <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+    </button>
+    <div class="split-btn">
+      <button class="split-main" id="presentNowBtn" aria-label="Present presentation">
+        <svg class="ico" viewBox="0 0 16 16" style="width:13px;height:13px" aria-hidden="true"><path d="M4.5 3l8 5-8 5z"/></svg>
+        <span>Present</span>
+      </button>
+      <button class="split-caret" id="presentMenuBtn" data-menu="presentMenu" aria-label="Present options" aria-haspopup="menu">
+        <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- Left Panel: Slides (default) + Layers -->
+  <aside class="panel panel-left" aria-label="Slides and layers">
+    <div class="panel-tabs" role="tablist">
+      <button class="tab-btn is-active" role="tab" aria-selected="true" data-tab-group="left" data-tab="slides">Slides</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab-group="left" data-tab="layers">Layers</button>
+    </div>
+
+    <div class="tab-pane is-active" data-pane-group="left" data-pane="slides">
+      <div class="side-actions">
+        <button class="btn-ghost" id="addSlideBtn" aria-label="Add new slide">+ New</button>
+        <button class="btn-icon" id="dupSlideBtn" aria-label="Duplicate slide" data-tip="Duplicate slide" data-kbd="Ctrl+D">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1"/><path d="M11 3H4a1 1 0 0 0-1 1v7"/></svg>
+        </button>
+        <button class="btn-icon" id="delSlideBtn" aria-label="Delete slide" data-tip="Delete slide" data-kbd="Del">
+          <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5v8h6v-8"/></svg>
+        </button>
+        <span class="reorder-hint">Drag to reorder</span>
+      </div>
+
+      <div class="slide-list" id="slideList" role="listbox" aria-label="Slide thumbnails">
+        <button class="thumb-item" data-slide="1" role="option" aria-selected="false" aria-label="Slide 1: Q3 review">
+          <span class="thumb-grip" title="Drag to reorder"><svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px"><circle cx="6" cy="4" r=".7"/><circle cx="10" cy="4" r=".7"/><circle cx="6" cy="8" r=".7"/><circle cx="10" cy="8" r=".7"/><circle cx="6" cy="12" r=".7"/><circle cx="10" cy="12" r=".7"/></svg></span>
+          <span class="thumb-num num">1</span>
+          <span class="thumb-frame">
+            <span class="thumb-box"><span class="mini-h">Q3 review</span><span class="mini-sub">Harbor Coffee Roasters</span></span>
+            <span class="thumb-caption">Q3 review</span>
+          </span>
+        </button>
+
+        <button class="thumb-item is-selected" data-slide="2" role="option" aria-selected="true" aria-label="Slide 2: Where the growth came from">
+          <span class="thumb-grip" title="Drag to reorder"><svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px"><circle cx="6" cy="4" r=".7"/><circle cx="10" cy="4" r=".7"/><circle cx="6" cy="8" r=".7"/><circle cx="10" cy="8" r=".7"/><circle cx="6" cy="12" r=".7"/><circle cx="10" cy="12" r=".7"/></svg></span>
+          <span class="thumb-num num">2</span>
+          <span class="thumb-frame">
+            <span class="thumb-box">
+              <span class="mini-h">Where the growth came from</span>
+              <span class="mini-split"><span class="mini-lines"><span></span><span></span><span></span></span><span class="mini-media"></span></span>
+            </span>
+            <span class="thumb-caption">Where the growth came from</span>
+          </span>
+        </button>
+
+        <button class="thumb-item" data-slide="3" role="option" aria-selected="false" aria-label="Slide 3: Revenue by channel">
+          <span class="thumb-grip" title="Drag to reorder"><svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px"><circle cx="6" cy="4" r=".7"/><circle cx="10" cy="4" r=".7"/><circle cx="6" cy="8" r=".7"/><circle cx="10" cy="8" r=".7"/><circle cx="6" cy="12" r=".7"/><circle cx="10" cy="12" r=".7"/></svg></span>
+          <span class="thumb-num num">3</span>
+          <span class="thumb-frame">
+            <span class="thumb-box">
+              <span class="mini-h">Revenue by channel</span>
+              <span class="mini-bars"><i style="height:100%"></i><i style="height:74%"></i><i style="height:43%"></i><i style="height:22%"></i></span>
+            </span>
+            <span class="thumb-caption">Revenue by channel</span>
+          </span>
+        </button>
+
+        <button class="thumb-item" data-slide="4" role="option" aria-selected="false" aria-label="Slide 4: Store comparison">
+          <span class="thumb-grip" title="Drag to reorder"><svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px"><circle cx="6" cy="4" r=".7"/><circle cx="10" cy="4" r=".7"/><circle cx="6" cy="8" r=".7"/><circle cx="10" cy="8" r=".7"/><circle cx="6" cy="12" r=".7"/><circle cx="10" cy="12" r=".7"/></svg></span>
+          <span class="thumb-num num">4</span>
+          <span class="thumb-frame">
+            <span class="thumb-box">
+              <span class="mini-h">Store comparison</span>
+              <span class="mini-tbl"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </span>
+            <span class="thumb-caption">Store comparison</span>
+          </span>
+        </button>
+
+        <button class="thumb-item" data-slide="5" role="option" aria-selected="false" aria-label="Slide 5: Next quarter">
+          <span class="thumb-grip" title="Drag to reorder"><svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px"><circle cx="6" cy="4" r=".7"/><circle cx="10" cy="4" r=".7"/><circle cx="6" cy="8" r=".7"/><circle cx="10" cy="8" r=".7"/><circle cx="6" cy="12" r=".7"/><circle cx="10" cy="12" r=".7"/></svg></span>
+          <span class="thumb-num num">5</span>
+          <span class="thumb-frame">
+            <span class="thumb-box">
+              <span class="mini-h">Next quarter</span>
+              <span class="mini-split"><span class="mini-lines"><span></span><span></span></span><span class="mini-lines"><span></span><span></span></span></span>
+            </span>
+            <span class="thumb-caption">Next quarter</span>
+          </span>
+        </button>
+
+        <button class="thumb-item" data-slide="6" role="option" aria-selected="false" aria-label="Slide 6: Questions?">
+          <span class="thumb-grip" title="Drag to reorder"><svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px"><circle cx="6" cy="4" r=".7"/><circle cx="10" cy="4" r=".7"/><circle cx="6" cy="8" r=".7"/><circle cx="10" cy="8" r=".7"/><circle cx="6" cy="12" r=".7"/><circle cx="10" cy="12" r=".7"/></svg></span>
+          <span class="thumb-num num">6</span>
+          <span class="thumb-frame">
+            <span class="thumb-box"><span class="mini-h">Questions?</span><span class="mini-sub">October 2026</span></span>
+            <span class="thumb-caption">Questions?</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="tab-pane" data-pane-group="left" data-pane="layers">
+      <div class="layers-head">
+        <span id="layersSlideLabel" class="num">Slide 2 · 4 elements</span>
+        <span>Z-order</span>
+      </div>
+      <div class="layer-list" id="layerList"></div>
+    </div>
+  </aside>
+
+  <!-- Center Canvas & Collapsible Speaker Notes -->
+  <section class="center-col" aria-label="Slide canvas and speaker notes">
+    <div class="canvas-viewport" id="canvasViewport">
+      <div class="slide-stage" id="slideStage">
+        <!-- Slide 1 -->
+        <article class="slide-scene" data-slide="1" aria-label="Slide 1">
+          <div style="margin-top:96px" data-layer="title">
+            <div class="s-kicker">Quarterly Business Review</div>
+            <h1 class="s-title-hero">Q3 review</h1>
+            <p class="s-subtitle">Harbor Coffee Roasters, October 2026</p>
+          </div>
+          <div class="s-footer" data-layer="footer"><span>Harbor Coffee Roasters</span><span class="num">1 / 6</span></div>
+        </article>
+
+        <!-- Slide 2 (Open by default, Title selected) -->
+        <article class="slide-scene is-active" data-slide="2" aria-label="Slide 2">
+          <div class="selectable-title is-selected" id="slide2Title" data-layer="title" tabindex="0" aria-label="Title text box: Where the growth came from">
+            <h2 class="s-h1">Where the growth came from</h2>
+            <div class="sel-box" aria-hidden="true">
+              <span class="rot-stem"></span>
+              <span class="rot-handle"></span>
+              <span class="sel-handle h-nw"></span>
+              <span class="sel-handle h-n"></span>
+              <span class="sel-handle h-ne"></span>
+              <span class="sel-handle h-e"></span>
+              <span class="sel-handle h-se"></span>
+              <span class="sel-handle h-s"></span>
+              <span class="sel-handle h-sw"></span>
+              <span class="sel-handle h-w"></span>
+            </div>
+          </div>
+          <div class="s2-grid">
+            <ul class="s2-bullets" data-layer="body">
+              <li><strong>Online subscriptions up 38%</strong> driven by bi-weekly single-origin roast plans.</li>
+              <li><strong>Harbour café ticket speed improved 22%</strong> after installing the new dual-hopper grinder.</li>
+              <li><strong>14 new wholesale bakery accounts</strong> onboarded across the waterfront district.</li>
+            </ul>
+            <div class="s2-img-box" data-layer="image" aria-label="Coffee cup placeholder image">
+              <svg viewBox="0 0 96 96" width="84" height="84" fill="none" stroke="#4C8DFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M36 22c0-4 3-6 3-10M48 22c0-4 3-6 3-10M60 22c0-4 3-6 3-10" stroke="#9A9AA2"/>
+                <path d="M24 34h40v24a20 20 0 0 1-40 0V34z" fill="#FFFFFF" stroke="#161618"/>
+                <path d="M64 39h8a7 7 0 0 1 0 14h-8" stroke="#161618"/>
+                <path d="M18 76h52" stroke="#161618"/>
+              </svg>
+              <span>Image placeholder · Coffee cup</span>
+            </div>
+          </div>
+          <div class="s-footer" data-layer="footer"><span>Harbor Coffee Roasters · Q3 review</span><span class="num">2 / 6</span></div>
+        </article>
+
+        <!-- Slide 3: Bar chart -->
+        <article class="slide-scene" data-slide="3" aria-label="Slide 3">
+          <h2 class="s-h1" data-layer="title">Revenue by channel</h2>
+          <div style="margin-top:24px" data-layer="chart">
+            <svg viewBox="0 0 608 245" width="100%" height="245" role="img" aria-label="Bar chart showing Online 42k, Café 31k, Wholesale 18k, Events 9k">
+              <g stroke="#E0E0E5" stroke-width="1">
+                <line x1="48" y1="20" x2="588" y2="20"/>
+                <line x1="48" y1="68" x2="588" y2="68"/>
+                <line x1="48" y1="116" x2="588" y2="116"/>
+                <line x1="48" y1="164" x2="588" y2="164"/>
+                <line x1="48" y1="212" x2="588" y2="212"/>
+              </g>
+              <g fill="#5A5A62" font-size="11" font-family="system-ui, sans-serif" text-anchor="end">
+                <text x="40" y="24">50k</text><text x="40" y="72">38k</text><text x="40" y="120">25k</text><text x="40" y="168">12k</text><text x="40" y="216">0</text>
+              </g>
+              <rect x="92"  y="50.7"  width="74" height="161.3" rx="3" fill="#4C8DFF"/>
+              <rect x="220" y="92.9"  width="74" height="119.1" rx="3" fill="#27272A"/>
+              <rect x="348" y="142.8" width="74" height="69.2"  rx="3" fill="#52525B"/>
+              <rect x="476" y="177.4" width="74" height="34.6"  rx="3" fill="#A1A1AA"/>
+              <g fill="#161618" font-size="12" font-weight="600" font-family="system-ui, sans-serif" text-anchor="middle">
+                <text x="129" y="42">42k</text><text x="257" y="84">31k</text><text x="385" y="134">18k</text><text x="513" y="169">9k</text>
+              </g>
+              <g fill="#5A5A62" font-size="12" font-family="system-ui, sans-serif" text-anchor="middle">
+                <text x="129" y="232">Online</text><text x="257" y="232">Café</text><text x="385" y="232">Wholesale</text><text x="513" y="232">Events</text>
+              </g>
+            </svg>
+          </div>
+          <div class="s-footer" data-layer="footer"><span>Harbor Coffee Roasters · Q3 review</span><span class="num">3 / 6</span></div>
+        </article>
+
+        <!-- Slide 4: 4x4 Table -->
+        <article class="slide-scene" data-slide="4" aria-label="Slide 4">
+          <h2 class="s-h1" data-layer="title">Store comparison</h2>
+          <table class="s4-table" data-layer="table">
+            <thead>
+              <tr><th>Store</th><th class="num">Revenue</th><th class="num">Growth</th><th class="num">Staff</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Harbourfront</td><td class="num">$184,200</td><td class="num">+22%</td><td class="num">9</td></tr>
+              <tr><td>Market Street</td><td class="num">$141,800</td><td class="num">+14%</td><td class="num">7</td></tr>
+              <tr><td>Old Pier Kiosk</td><td class="num">$89,400</td><td class="num">+19%</td><td class="num">4</td></tr>
+            </tbody>
+          </table>
+          <div class="s-footer" data-layer="footer"><span>Harbor Coffee Roasters · Q3 review</span><span class="num">4 / 6</span></div>
+        </article>
+
+        <!-- Slide 5: Two-column -->
+        <article class="slide-scene" data-slide="5" aria-label="Slide 5">
+          <h2 class="s-h1" data-layer="title">Next quarter</h2>
+          <div class="s5-cols" data-layer="body">
+            <div class="s5-card">
+              <h3>Roastery &amp; Supply</h3>
+              <ul>
+                <li>Commission second 15kg drum roaster in November.</li>
+                <li>Lock winter single-origin lots from Huila and Sidama.</li>
+                <li>Cut wholesale fulfillment lead time to 24 hours.</li>
+              </ul>
+            </div>
+            <div class="s5-card">
+              <h3>Retail &amp; Digital</h3>
+              <ul>
+                <li>Launch holiday gift tins in all three cafés.</li>
+                <li>Roll out grinder calibration checklist across stores.</li>
+                <li>Target 1,200 active monthly web subscribers.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="s-footer" data-layer="footer"><span>Harbor Coffee Roasters · Q3 review</span><span class="num">5 / 6</span></div>
+        </article>
+
+        <!-- Slide 6: Closing -->
+        <article class="slide-scene" data-slide="6" aria-label="Slide 6">
+          <div style="margin-top:110px;text-align:center" data-layer="title">
+            <h1 class="s-title-hero">Questions?</h1>
+            <p class="s-subtitle">Harbor Coffee Roasters · October 2026</p>
+          </div>
+          <div class="s-footer" data-layer="footer"><span>Harbor Coffee Roasters · Q3 review</span><span class="num">6 / 6</span></div>
+        </article>
+      </div>
+    </div>
+
+    <div class="notes-drawer" id="notesDrawer">
+      <div class="notes-bar">
+        <button class="notes-toggle" id="notesToggleBtn" aria-expanded="true" aria-controls="notesTextarea">
+          <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+          <span>Speaker notes</span>
+        </button>
+        <span class="notes-meta num" id="notesSlideBadge">Slide 2</span>
+      </div>
+      <textarea class="notes-input" id="notesTextarea" aria-label="Speaker notes for current slide">Mention the new grinder at the harbour café. Online grew fastest, keep it short.</textarea>
+    </div>
+  </section>
+
+  <!-- Right Inspector -->
+  <aside class="panel panel-right" aria-label="Inspector">
+    <div class="panel-tabs" role="tablist">
+      <button class="tab-btn is-active" role="tab" aria-selected="true" data-tab-group="right" data-tab="selection">Selection</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab-group="right" data-tab="slide">Slide</button>
+    </div>
+
+    <!-- Selection Tab -->
+    <div class="tab-pane is-active" data-pane-group="right" data-pane="selection">
+      <div class="insp-sel-tag">
+        <strong id="selTypeLabel">Text box · Title</strong>
+        <span class="num" id="inspSlideBadge">Slide 2</span>
+      </div>
+
+      <!-- Arrange / Align -->
+      <div class="insp-sec">
+        <button class="sec-hdr" aria-expanded="true">
+          <span>Arrange &amp; Align</span>
+          <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        </button>
+        <div class="sec-body">
+          <div class="ctl-group" role="group" aria-label="Align selection">
+            <button class="ctl-seg" aria-label="Align left" data-tip="Align left"><svg class="ico" viewBox="0 0 16 16"><path d="M2.5 2.5v11M5 5h8v2H5zM5 9.5h5v2H5z"/></svg></button>
+            <button class="ctl-seg" aria-label="Align horizontal center" data-tip="Align center"><svg class="ico" viewBox="0 0 16 16"><path d="M8 2.5v11M4 5h8v2H4zM5.5 9.5h5v2h-5z"/></svg></button>
+            <button class="ctl-seg" aria-label="Align right" data-tip="Align right"><svg class="ico" viewBox="0 0 16 16"><path d="M13.5 2.5v11M3 5h8v2H3zM6 9.5h5v2H6z"/></svg></button>
+            <button class="ctl-seg" aria-label="Align top" data-tip="Align top"><svg class="ico" viewBox="0 0 16 16"><path d="M2.5 2.5h11M5 5v8h2V5zM9.5 5v5h2V5z"/></svg></button>
+            <button class="ctl-seg" aria-label="Align vertical center" data-tip="Align middle"><svg class="ico" viewBox="0 0 16 16"><path d="M2.5 8h11M5 4v8h2V4zM9.5 5.5v5h2v-5z"/></svg></button>
+            <button class="ctl-seg" aria-label="Align bottom" data-tip="Align bottom"><svg class="ico" viewBox="0 0 16 16"><path d="M2.5 13.5h11M5 3v8h2V3zM9.5 6v5h2V6z"/></svg></button>
+          </div>
+          <div class="row-2">
+            <button class="btn-ghost" aria-label="Bring forward" data-toast="Brought forward">
+              <svg class="ico" viewBox="0 0 16 16" style="width:14px;height:14px"><path d="M8 12V4M5 7l3-3 3 3"/></svg>
+              <span>Forward</span>
+            </button>
+            <button class="btn-ghost" aria-label="Send backward" data-toast="Sent backward">
+              <svg class="ico" viewBox="0 0 16 16" style="width:14px;height:14px"><path d="M8 4v8M5 9l3 3 3-3"/></svg>
+              <span>Backward</span>
+            </button>
+          </div>
+          <div class="row-2">
+            <button class="btn-ghost" aria-label="Duplicate selection" data-toast="Duplicated element">Duplicate</button>
+            <button class="btn-ghost" aria-label="Delete selection" data-toast="Deleted element">Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Position & Size -->
+      <div class="insp-sec">
+        <button class="sec-hdr" aria-expanded="true">
+          <span>Position &amp; Size</span>
+          <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        </button>
+        <div class="sec-body">
+          <div class="row-2">
+            <label class="field"><span class="field-lbl">X</span><input type="number" value="56" aria-label="X position"></label>
+            <label class="field"><span class="field-lbl">Y</span><input type="number" value="42" aria-label="Y position"></label>
+          </div>
+          <div class="row-2">
+            <label class="field"><span class="field-lbl">W</span><input type="number" value="608" aria-label="Width"></label>
+            <label class="field"><span class="field-lbl">H</span><input type="number" value="48" aria-label="Height"></label>
+          </div>
+          <div class="row-2">
+            <label class="field"><span class="field-lbl">Rot</span><input type="number" value="0" aria-label="Rotation degrees"><span class="field-lbl">°</span></label>
+            <label class="field"><span class="field-lbl">Op</span><input type="number" value="100" aria-label="Opacity percent"><span class="field-lbl">%</span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Typography -->
+      <div class="insp-sec">
+        <button class="sec-hdr" aria-expanded="true">
+          <span>Typography</span>
+          <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        </button>
+        <div class="sec-body">
+          <label class="field">
+            <span class="field-lbl">Font</span>
+            <select aria-label="Font family">
+              <option selected>System UI</option>
+              <option>Segoe UI</option>
+              <option>Roboto</option>
+              <option>Monospace</option>
+            </select>
+          </label>
+          <div class="row-2">
+            <label class="field">
+              <select aria-label="Font weight">
+                <option>Regular 400</option>
+                <option>Medium 500</option>
+                <option selected>Semibold 600</option>
+                <option>Bold 700</option>
+              </select>
+            </label>
+            <label class="field"><span class="field-lbl">Sz</span><input type="number" value="28" aria-label="Font size"></label>
+          </div>
+          <div class="row-2">
+            <label class="field"><span class="field-lbl">LH</span><input type="number" step="0.05" value="1.20" aria-label="Line height"></label>
+            <label class="field"><span class="field-lbl">LS</span><input type="number" step="0.01" value="-0.02" aria-label="Letter spacing"></label>
+          </div>
+          <div class="row-2">
+            <div class="ctl-group" role="group" aria-label="Text style">
+              <button class="ctl-seg is-active" data-toggle aria-label="Bold" style="font-weight:700">B</button>
+              <button class="ctl-seg" data-toggle aria-label="Italic" style="font-style:italic">I</button>
+              <button class="ctl-seg" data-toggle aria-label="Underline" style="text-decoration:underline">U</button>
+            </div>
+            <div class="ctl-group" role="group" aria-label="Text alignment">
+              <button class="ctl-seg is-active" data-radio="talign" aria-label="Align text left"><svg class="ico" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h7M2.5 12h9.5"/></svg></button>
+              <button class="ctl-seg" data-radio="talign" aria-label="Align text center"><svg class="ico" viewBox="0 0 16 16"><path d="M2.5 4h11M4.5 8h7M3.5 12h9"/></svg></button>
+              <button class="ctl-seg" data-radio="talign" aria-label="Align text right"><svg class="ico" viewBox="0 0 16 16"><path d="M2.5 4h11M6.5 8h7M4 12h9.5"/></svg></button>
+              <button class="ctl-seg" data-radio="talign" aria-label="Justify text"><svg class="ico" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
+            </div>
+          </div>
+          <label class="field">
+            <span class="swatch" style="background:#161618"></span>
+            <input type="text" class="tabular" value="#161618" aria-label="Text color hex">
+          </label>
+        </div>
+      </div>
+
+      <!-- Fill -->
+      <div class="insp-sec">
+        <button class="sec-hdr" aria-expanded="true">
+          <span>Fill</span>
+          <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        </button>
+        <div class="sec-body">
+          <div class="check-row">
+            <input type="checkbox" id="fillEnable" aria-label="Enable fill">
+            <label class="field" style="flex:1">
+              <span class="swatch" style="background:transparent"></span>
+              <input type="text" class="tabular" value="None" aria-label="Fill hex color">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stroke -->
+      <div class="insp-sec">
+        <button class="sec-hdr" aria-expanded="true">
+          <span>Stroke</span>
+          <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        </button>
+        <div class="sec-body">
+          <div class="check-row">
+            <input type="checkbox" id="strokeEnable" aria-label="Enable stroke">
+            <label class="field" style="flex:1">
+              <span class="swatch" style="background:#D4D4D8"></span>
+              <input type="text" class="tabular" value="#D4D4D8" aria-label="Stroke hex color">
+            </label>
+            <label class="field" style="width:54px">
+              <input type="number" value="0" aria-label="Stroke width">
+              <span class="field-lbl">px</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide Settings Tab -->
+    <div class="tab-pane" data-pane-group="right" data-pane="slide">
+      <div class="insp-sec">
+        <button class="sec-hdr" aria-expanded="true">
+          <span>Theme</span>
+          <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        </button>
+        <div class="sec-body">
+          <div class="theme-grid">
+            <button class="theme-card is-active" data-theme="paper" data-bg="#FFFFFF" data-fg="#161618" data-muted="#5A5A62" data-surface="#F4F4F6" data-line="#E0E0E5" aria-label="Theme Paper">
+              <span class="theme-chip" style="background:#FFFFFF"><i style="background:#4C8DFF"></i></span><span>Paper</span>
+            </button>
+            <button class="theme-card" data-theme="sand" data-bg="#F5F2EB" data-fg="#1E1C19" data-muted="#666158" data-surface="#EAE5DA" data-line="#DAD3C4" aria-label="Theme Sand">
+              <span class="theme-chip" style="background:#F5F2EB"><i style="background:#1E1C19"></i></span><span>Sand</span>
+            </button>
+            <button class="theme-card" data-theme="slate" data-bg="#1E2025" data-fg="#F2F2F5" data-muted="#A2A5B0" data-surface="#282B33" data-line="#363A45" aria-label="Theme Slate">
+              <span class="theme-chip" style="background:#1E2025"><i style="background:#4C8DFF"></i></span><span>Slate</span>
+            </button>
+            <button class="theme-card" data-theme="mist" data-bg="#EDF2F7" data-fg="#141B24" data-muted="#516070" data-surface="#E2E8F0" data-line="#CBD5E1" aria-label="Theme Mist">
+              <span class="theme-chip" style="background:#EDF2F7"><i style="background:#4C8DFF"></i></span><span>Mist</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="insp-sec">
+        <button class="sec-hdr" aria-expanded="true">
+          <span>Slide Layout</span>
+          <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        </button>
+        <div class="sec-body">
+          <div class="layout-grid">
+            <button class="layout-btn" data-radio="layout" aria-label="Title layout">Title</button>
+            <button class="layout-btn is-active" data-radio="layout" aria-label="Title and media layout">Title+Media</button>
+            <button class="layout-btn" data-radio="layout" aria-label="Chart layout">Chart</button>
+            <button class="layout-btn" data-radio="layout" aria-label="Table layout">Table</button>
+            <button class="layout-btn" data-radio="layout" aria-label="Two column layout">Two Col</button>
+            <button class="layout-btn" data-radio="layout" aria-label="Closing layout">Closing</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="insp-sec">
+        <button class="sec-hdr" aria-expanded="true">
+          <span>Background</span>
+          <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        </button>
+        <div class="sec-body">
+          <div class="row-2">
+            <label class="field">
+              <span class="swatch" id="slideBgSwatch" style="background:#FFFFFF"></span>
+              <input type="text" id="slideBgHex" class="tabular" value="#FFFFFF" aria-label="Slide background hex">
+            </label>
+            <button class="btn-ghost" id="resetBgBtn" aria-label="Reset slide background">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="insp-sec">
+        <button class="sec-hdr" aria-expanded="true">
+          <span>Transition</span>
+          <svg class="ico" viewBox="0 0 16 16" style="width:12px;height:12px" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+        </button>
+        <div class="sec-body">
+          <div class="ctl-group" role="group" aria-label="Slide transition">
+            <button class="ctl-seg" data-radio="trans" aria-label="Transition None">None</button>
+            <button class="ctl-seg is-active" data-radio="trans" aria-label="Transition Fade">Fade</button>
+            <button class="ctl-seg" data-radio="trans" aria-label="Transition Push">Push</button>
+            <button class="ctl-seg" data-radio="trans" aria-label="Transition Zoom">Zoom</button>
+          </div>
+          <label class="field">
+            <span class="field-lbl">Duration</span>
+            <input type="number" step="0.05" value="0.35" aria-label="Transition duration seconds">
+            <span class="field-lbl">s</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- Floating Menus & Popovers -->
+<div class="dropdown-menu" id="appMenu" role="menu" aria-label="Application menu">
+  <button class="menu-item" role="menuitem" data-toast="Created new deck"><span>New presentation</span><kbd>Ctrl+N</kbd></button>
+  <button class="menu-item" role="menuitem" data-toast="Open local file dialog"><span>Open file...</span><kbd>Ctrl+O</kbd></button>
+  <button class="menu-item" role="menuitem" data-toast="Saved Harbor Coffee Roasters.trio"><span>Save deck</span><kbd>Ctrl+S</kbd></button>
+  <div class="menu-sep"></div>
+  <button class="menu-item" role="menuitem" data-toast="Undid last action"><span>Undo</span><kbd>Ctrl+Z</kbd></button>
+  <button class="menu-item" role="menuitem" data-toast="Redid action"><span>Redo</span><kbd>Ctrl+Y</kbd></button>
+</div>
+
+<div class="dropdown-menu" id="zoomMenu" role="menu" aria-label="Zoom options">
+  <button class="menu-item" role="menuitem" data-zoom="0.75"><span>75%</span></button>
+  <button class="menu-item" role="menuitem" data-zoom="1"><span>100%</span></button>
+  <button class="menu-item" role="menuitem" data-zoom="1.25"><span>125%</span></button>
+  <button class="menu-item" role="menuitem" data-zoom="fit"><span>Fit to window</span></button>
+</div>
+
+<div class="dropdown-menu" id="exportMenu" role="menu" aria-label="Export options">
+  <button class="menu-item" role="menuitem" data-toast="Exported Harbor Coffee Roasters, Q3 review.pdf"><span>Export as PDF</span></button>
+  <button class="menu-item" role="menuitem" data-toast="Exported 6 PNG slides"><span>Export as images (PNG)</span></button>
+</div>
+
+<div class="dropdown-menu" id="presentMenu" role="menu" aria-label="Present options">
+  <button class="menu-item" role="menuitem" data-present="1"><span>From beginning</span><kbd>F5</kbd></button>
+  <button class="menu-item" role="menuitem" data-present="current"><span>From current slide</span><kbd>Shift+F5</kbd></button>
+  <button class="menu-item" role="menuitem" data-present="presenter"><span>Presenter view</span><kbd>Alt+F5</kbd></button>
+</div>
+
+<div class="popover" id="tablePopover" role="dialog" aria-label="Insert table">
+  <div style="font-weight:600">Insert table (4 × 4)</div>
+  <div class="table-pick-grid" aria-hidden="true">
+    <span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span>
+  </div>
+  <button class="btn-primary" id="insertTableConfirm" style="width:100%">Insert 4×4 Table</button>
+</div>
+
+<!-- Command Palette (Ctrl+K) -->
+<div class="scrim" id="cmdScrim" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="cmd-palette">
+    <div class="cmd-search">
+      <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L13.5 13.5"/></svg>
+      <input type="text" id="cmdInput" placeholder="Type a command or search..." aria-label="Search commands">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="cmd-list" id="cmdList">
+      <div class="cmd-group">Insert</div>
+      <button class="cmd-item is-active" data-cmd="chart"><span>Insert chart...</span><kbd>C</kbd></button>
+      <button class="cmd-item" data-cmd="table"><span>Insert table (4×4)</span><kbd>G</kbd></button>
+      <button class="cmd-item" data-cmd="text"><span>Insert text box</span><kbd>T</kbd></button>
+      <div class="cmd-group">Presentation</div>
+      <button class="cmd-item" data-cmd="present-current"><span>Present from current slide</span><kbd>Shift+F5</kbd></button>
+      <button class="cmd-item" data-cmd="presenter"><span>Presenter view</span><kbd>Alt+F5</kbd></button>
+      <button class="cmd-item" data-cmd="present-start"><span>Present from beginning</span><kbd>F5</kbd></button>
+      <div class="cmd-group">Slide &amp; Export</div>
+      <button class="cmd-item" data-cmd="export-pdf"><span>Export as PDF</span></button>
+      <button class="cmd-item" data-cmd="export-png"><span>Export as images (PNG)</span></button>
+      <button class="cmd-item" data-cmd="theme"><span>Change theme...</span></button>
+      <button class="cmd-item" data-cmd="transition"><span>Change slide transition...</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Insert Chart Dialog -->
+<div class="scrim" id="chartScrim" role="dialog" aria-modal="true" aria-labelledby="chartDialogTitle">
+  <div class="modal-card">
+    <div class="modal-hdr">
+      <span id="chartDialogTitle">Insert chart</span>
+      <button class="btn-icon" id="chartCloseBtn" aria-label="Close insert chart dialog">
+        <svg class="ico" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <div class="ctl-group" role="group" aria-label="Chart type">
+          <button class="ctl-seg is-active" data-chart-type="bar">Bar</button>
+          <button class="ctl-seg" data-chart-type="line">Line</button>
+          <button class="ctl-seg" data-chart-type="pie">Pie</button>
+        </div>
+        <table class="chart-grid-tbl" id="chartDataGrid">
+          <thead><tr><th>Category</th><th>Value (k)</th></tr></thead>
+          <tbody>
+            <tr><td><input type="text" value="Online" aria-label="Row 1 category"></td><td><input type="number" value="42" aria-label="Row 1 value"></td></tr>
+            <tr><td><input type="text" value="Café" aria-label="Row 2 category"></td><td><input type="number" value="31" aria-label="Row 2 value"></td></tr>
+            <tr><td><input type="text" value="Wholesale" aria-label="Row 3 category"></td><td><input type="number" value="18" aria-label="Row 3 value"></td></tr>
+            <tr><td><input type="text" value="Events" aria-label="Row 4 category"></td><td><input type="number" value="9" aria-label="Row 4 value"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="chart-preview-card">
+        <div style="font-size:11px;font-weight:600;color:#5A5A62">Live preview</div>
+        <svg id="chartPreviewSvg" viewBox="0 0 320 190" width="100%" height="190" role="img" aria-label="Chart preview"></svg>
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn-ghost" id="chartCancelBtn">Cancel</button>
+      <button class="btn-primary" id="chartInsertBtn">Insert chart</button>
+    </div>
+  </div>
+</div>
+
+<!-- Full-Window Presenter View -->
+<div class="presenter" id="presenterView" role="dialog" aria-modal="true" aria-label="Presenter view">
+  <div class="pres-bar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <strong>Trio Slides · Presenter view</strong>
+      <span class="num" id="presTimer" style="color:var(--accent);font-weight:600">00:00:00</span>
+    </div>
+    <div class="pres-controls">
+      <span class="num" id="presCounter" style="color:var(--muted);margin-right:4px">2 / 6</span>
+      <button class="btn-ghost" id="presPrevBtn" aria-label="Previous slide">Prev</button>
+      <button class="btn-ghost" id="presNextBtn" aria-label="Next slide">Next</button>
+      <button class="btn-primary" id="presEndBtn" aria-label="End presentation">End</button>
+    </div>
+  </div>
+  <div class="pres-main">
+    <div class="pres-current-wrap">
+      <span class="pres-label">Current slide</span>
+      <div class="pres-slide-box" id="presCurrentSlot"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span class="pres-label">Next slide</span>
+      <div class="pres-next-box" id="presNextSlot"></div>
+    </div>
+    <div class="pres-notes-box">
+      <span class="pres-label">Speaker notes</span>
+      <p class="pres-notes-text" id="presNotesSlot"></p>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip" role="tooltip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const notesMap = {
+    1: "Welcome the leadership team and introduce the Q3 Harbor Coffee Roasters review.",
+    2: "Mention the new grinder at the harbour café. Online grew fastest, keep it short.",
+    3: "Online subscriptions crossed 42k; events remain seasonal.",
+    4: "Harbourfront leads revenue and growth after the morning bar layout update.",
+    5: "Focus Q4 execution on the 15kg roaster and holiday retail tins.",
+    6: "Open the floor for store managers and supply chain questions."
+  };
+  const layersMap = {
+    1: [["title", "Title block", "T"], ["footer", "Footer", "F"]],
+    2: [["title", "Title · Where the growth came from", "T"], ["body", "Body text · 3 bullets", "B"], ["image", "Image · Coffee cup", "I"], ["footer", "Footer", "F"]],
+    3: [["title", "Title · Revenue by channel", "T"], ["chart", "Bar chart", "C"], ["footer", "Footer", "F"]],
+    4: [["title", "Title · Store comparison", "T"], ["table", "Table · 4×4", "G"], ["footer", "Footer", "F"]],
+    5: [["title", "Title · Next quarter", "T"], ["body", "Two-column cards", "B"], ["footer", "Footer", "F"]],
+    6: [["title", "Closing title", "T"], ["footer", "Footer", "F"]]
+  };
+  const toolKeys = { v: "select", t: "text", r: "rect", o: "ellipse", l: "line", a: "arrow", i: "image", g: "table", c: "chart" };
+  let currentSlide = 2, presSlide = 2, chartType = "bar", timerSec = 0, timerId = null;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  function showToast(msg) { const t = $("#toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._tid); t._tid = setTimeout(() => { t.style.display = "none"; }, 2200); }
+  function closeMenus() { $$(".dropdown-menu.is-open, .popover.is-open").forEach(m => m.classList.remove("is-open")); $$("[aria-expanded][data-menu]").forEach(b => b.setAttribute("aria-expanded", "false")); }
+  function switchTab(group, tabName) {
+    $$(`[data-tab-group="${group}"]`).forEach(b => { const on = b.dataset.tab === tabName; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", on); });
+    $$(`[data-pane-group="${group}"]`).forEach(p => p.classList.toggle("is-active", p.dataset.pane === tabName));
+  }
+  function renderLayers() {
+    const items = layersMap[currentSlide] || [], scene = $(`.slide-scene[data-slide="${currentSlide}"]`);
+    $("#layersSlideLabel").textContent = `Slide ${currentSlide} · ${items.length} elements`;
+    $("#layerList").innerHTML = items.map(([id, name, icon], i) => {
+      const hidden = scene.querySelector(`[data-layer="${id}"]`)?.classList.contains("is-hidden-layer");
+      return `<div class="layer-row${i === 0 ? " is-selected" : ""}" data-layer-id="${id}">
+        <span class="num" style="color:var(--muted);text-align:center">${icon}</span>
+        <button class="layer-name" aria-label="Select ${name}">${name}</button>
+        <button class="layer-toggle" data-lock aria-label="Toggle lock for ${name}"><svg class="ico" viewBox="0 0 16 16" style="width:13px;height:13px"><rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg></button>
+        <button class="layer-toggle${hidden ? " is-off" : ""}" data-vis aria-label="Toggle visibility for ${name}"><svg class="ico" viewBox="0 0 16 16" style="width:13px;height:13px"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/></svg></button>
+      </div>`;
+    }).join("");
+  }
+  function selectSlide(n) {
+    notesMap[currentSlide] = $("#notesTextarea").value;
+    currentSlide = n;
+    $$(".thumb-item").forEach(b => {
+      const on = Number(b.dataset.slide) === n;
+      b.classList.toggle("is-selected", on);
+      b.setAttribute("aria-selected", on);
+    });
+    $$(".slide-scene").forEach(s => s.classList.toggle("is-active", Number(s.dataset.slide) === n));
+    $("#notesTextarea").value = notesMap[n] || "";
+    $("#notesSlideBadge").textContent = `Slide ${n}`;
+    $("#inspSlideBadge").textContent = `Slide ${n}`;
+    renderLayers();
+  }
+  function renderChartPreview() {
+    const rows = $$("#chartDataGrid tbody tr").map(tr => {
+      const [c, v] = $$("input", tr);
+      return { label: c.value.trim() || "Item", val: Math.max(1, Number(v.value) || 0) };
+    });
+    const colors = ["#4C8DFF", "#27272A", "#64748B", "#A1A1AA"], max = Math.max(...rows.map(r => r.val), 10), svg = $("#chartPreviewSvg");
+    if (chartType === "bar") {
+      svg.innerHTML = `<line x1="28" y1="154" x2="304" y2="154" stroke="#E0E0E5"/>` + rows.map((r, i) => {
+        const h = (r.val / max) * 116, x = 44 + i * 64;
+        return `<rect x="${x}" y="${154 - h}" width="38" height="${h}" rx="3" fill="${colors[i % 4]}"/><text x="${x + 19}" y="${148 - h}" font-size="10" font-weight="600" text-anchor="middle" fill="#161618">${r.val}k</text><text x="${x + 19}" y="172" font-size="10" text-anchor="middle" fill="#5A5A62">${r.label}</text>`;
+      }).join("");
+    } else if (chartType === "line") {
+      const pts = rows.map((r, i) => [48 + i * 74, 150 - (r.val / max) * 112]);
+      svg.innerHTML = `<line x1="28" y1="154" x2="304" y2="154" stroke="#E0E0E5"/><polyline fill="none" stroke="#4C8DFF" stroke-width="2.5" points="${pts.map(p => p.join(",")).join(" ")}"/>` +
+        pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="4" fill="#FFFFFF" stroke="#4C8DFF" stroke-width="2"/><text x="${x}" y="172" font-size="10" text-anchor="middle" fill="#5A5A62">${rows[i].label}</text>`).join("");
+    } else {
+      const total = rows.reduce((a, r) => a + r.val, 0) || 1;
+      let acc = -Math.PI / 2;
+      svg.innerHTML = rows.map((r, i) => {
+        const ang = (r.val / total) * Math.PI * 2, x1 = 96 + 62 * Math.cos(acc), y1 = 96 + 62 * Math.sin(acc);
+        acc += ang;
+        const x2 = 96 + 62 * Math.cos(acc), y2 = 96 + 62 * Math.sin(acc);
+        return `<path d="M96 96 L${x1.toFixed(1)} ${y1.toFixed(1)} A62 62 0 ${ang > Math.PI ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z" fill="${colors[i % 4]}"/><rect x="190" y="${44 + i * 26}" width="10" height="10" rx="2" fill="${colors[i % 4]}"/><text x="206" y="${53 + i * 26}" font-size="11" fill="#161618">${r.label} (${r.val}k)</text>`;
+      }).join("");
+    }
+  }
+  function openChartModal() { closeMenus(); renderChartPreview(); $("#chartScrim").classList.add("is-open"); }
+  function filterCmds(q) {
+    let first = true;
+    $$(".cmd-item").forEach(el => {
+      const match = el.textContent.toLowerCase().includes(q.toLowerCase());
+      el.style.display = match ? "flex" : "none";
+      el.classList.toggle("is-active", match && first);
+      if (match) first = false;
+    });
+  }
+  function openCmdPalette() { closeMenus(); $("#cmdScrim").classList.add("is-open"); $("#cmdInput").value = ""; filterCmds(""); $("#cmdInput").focus(); }
+  function runCommand(cmd) {
+    $("#cmdScrim").classList.remove("is-open");
+    const map = {
+      chart: openChartModal, table: () => $("#tableToolBtn").click(), text: () => $(`.tool-btn[data-tool="text"]`).click(),
+      presenter: () => openPresenter(currentSlide), "present-current": () => openPresenter(currentSlide), "present-start": () => openPresenter(1),
+      "export-pdf": () => showToast("Exported Harbor Coffee Roasters, Q3 review.pdf"), "export-png": () => showToast("Exported 6 PNG slides"),
+      theme: () => switchTab("right", "slide"), transition: () => switchTab("right", "slide")
+    };
+    if (map[cmd]) map[cmd]();
+  }
+  function mountScaled(slot, idx) {
+    const wrap = document.createElement("div");
+    wrap.className = "slide-stage";
+    wrap.style.border = "none";
+    wrap.style.transformOrigin = "top left";
+    wrap.style.transform = `scale(${(slot.clientWidth || 720) / 720})`;
+    wrap.appendChild($(`.slide-scene[data-slide="${idx}"]`).cloneNode(true));
+    slot.replaceChildren(wrap);
+  }
+  function renderPresenter() {
+    mountScaled($("#presCurrentSlot"), presSlide);
+    mountScaled($("#presNextSlot"), presSlide < 6 ? presSlide + 1 : 1);
+    $("#presCounter").textContent = `${presSlide} / 6`;
+    $("#presNotesSlot").textContent = notesMap[presSlide] || "";
+  }
+  function openPresenter(startAt) {
+    closeMenus();
+    notesMap[currentSlide] = $("#notesTextarea").value;
+    presSlide = startAt; timerSec = 0;
+    const fmt = s => [s / 3600, (s % 3600) / 60, s % 60].map(v => String(Math.floor(v)).padStart(2, "0")).join(":");
+    $("#presTimer").textContent = "00:00:00";
+    clearInterval(timerId);
+    timerId = setInterval(() => { $("#presTimer").textContent = fmt(++timerSec); }, 1000);
+    $("#presenterView").classList.add("is-open");
+    renderPresenter();
+  }
+  function closePresenter() { $("#presenterView").classList.remove("is-open"); clearInterval(timerId); }
+
+  document.addEventListener("click", e => {
+    const mt = e.target.closest("[data-menu]");
+    if (mt) {
+      e.stopPropagation();
+      const target = $("#" + mt.dataset.menu), open = target.classList.contains("is-open");
+      closeMenus();
+      if (!open) {
+        const r = mt.getBoundingClientRect();
+        target.style.top = (r.bottom + 4) + "px";
+        target.style.left = Math.min(r.left, window.innerWidth - 210) + "px";
+        target.classList.add("is-open");
+        mt.setAttribute("aria-expanded", "true");
+      }
+      return;
+    }
+    if (!e.target.closest(".dropdown-menu, .popover")) closeMenus();
+    const tool = e.target.closest(".tool-btn");
+    if (tool) { $$(".tool-btn").forEach(b => b.classList.remove("is-active")); tool.classList.add("is-active"); if (tool.dataset.tool === "chart") openChartModal(); return; }
+    const tab = e.target.closest("[data-tab]");
+    if (tab) return switchTab(tab.dataset.tabGroup, tab.dataset.tab);
+    const thumb = e.target.closest(".thumb-item");
+    if (thumb) return selectSlide(Number(thumb.dataset.slide));
+    const sec = e.target.closest(".sec-hdr");
+    if (sec) { const open = sec.getAttribute("aria-expanded") === "true"; sec.setAttribute("aria-expanded", String(!open)); return sec.nextElementSibling.classList.toggle("is-collapsed", open); }
+    if (e.target.closest("[data-toggle]")) return e.target.closest("[data-toggle]").classList.toggle("is-active");
+    const radio = e.target.closest("[data-radio]");
+    if (radio) { $$(`[data-radio="${radio.dataset.radio}"]`).forEach(b => b.classList.remove("is-active")); return radio.classList.add("is-active"); }
+    const theme = e.target.closest("[data-theme]");
+    if (theme) {
+      $$("[data-theme]").forEach(t => t.classList.remove("is-active")); theme.classList.add("is-active");
+      ["bg", "fg", "muted", "surface", "line"].forEach(k => document.documentElement.style.setProperty(`--slide-${k}`, theme.dataset[k]));
+      $("#slideBgHex").value = theme.dataset.bg; $("#slideBgSwatch").style.background = theme.dataset.bg; return;
+    }
+    const zoom = e.target.closest("[data-zoom]");
+    if (zoom) { const z = zoom.dataset.zoom === "fit" ? 1 : Number(zoom.dataset.zoom); document.documentElement.style.setProperty("--slide-scale", z); $("#zoomLabel").textContent = Math.round(z * 100) + "%"; return closeMenus(); }
+    const pres = e.target.closest("[data-present]");
+    if (pres) return openPresenter(pres.dataset.present === "1" ? 1 : currentSlide);
+    const toastBtn = e.target.closest("[data-toast]");
+    if (toastBtn) { closeMenus(); return showToast(toastBtn.dataset.toast); }
+    const cmdBtn = e.target.closest(".cmd-item");
+    if (cmdBtn) return runCommand(cmdBtn.dataset.cmd);
+    const ct = e.target.closest("[data-chart-type]");
+    if (ct) { $$("[data-chart-type]").forEach(b => b.classList.remove("is-active")); ct.classList.add("is-active"); chartType = ct.dataset.chartType; return renderChartPreview(); }
+    const lrow = e.target.closest(".layer-row");
+    if (lrow) {
+      if (e.target.closest("[data-lock]")) return e.target.closest("[data-lock]").classList.toggle("is-off");
+      if (e.target.closest("[data-vis]")) {
+        e.target.closest("[data-vis]").classList.toggle("is-off");
+        $(`.slide-scene[data-slide="${currentSlide}"] [data-layer="${lrow.dataset.layerId}"]`)?.classList.toggle("is-hidden-layer");
+        return;
+      }
+      $$(".layer-row").forEach(r => r.classList.remove("is-selected")); lrow.classList.add("is-selected");
+    }
+  });
+
+  $("#canvasViewport").addEventListener("click", e => {
+    const titleBox = e.target.closest("#slide2Title");
+    if (titleBox) { titleBox.classList.add("is-selected"); switchTab("right", "selection"); }
+    else if (e.target === $("#canvasViewport") || e.target === $("#slideStage")) { $("#slide2Title").classList.remove("is-selected"); switchTab("right", "slide"); }
+  });
+  document.addEventListener("mouseover", e => {
+    const t = e.target.closest("[data-tip]"); if (!t) return;
+    const tip = $("#tooltip"), r = t.getBoundingClientRect();
+    tip.innerHTML = `<span>${t.dataset.tip}</span>${t.dataset.kbd ? `<kbd>${t.dataset.kbd}</kbd>` : ""}`;
+    tip.style.display = "flex"; tip.style.top = (r.bottom + 6) + "px"; tip.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 140)) + "px";
+  });
+  document.addEventListener("mouseout", e => { if (e.target.closest("[data-tip]")) $("#tooltip").style.display = "none"; });
+
+  const closeModals = () => { $("#cmdScrim").classList.remove("is-open"); $("#chartScrim").classList.remove("is-open"); };
+  Object.entries({
+    "#notesToggleBtn": () => $("#notesToggleBtn").setAttribute("aria-expanded", String(!$("#notesDrawer").classList.toggle("is-collapsed"))),
+    "#cmdBtn": openCmdPalette, "#chartCloseBtn": closeModals, "#chartCancelBtn": closeModals,
+    "#chartInsertBtn": () => { closeModals(); showToast("Inserted chart onto slide " + currentSlide); },
+    "#insertTableConfirm": () => { closeMenus(); showToast("Inserted 4×4 table onto slide " + currentSlide); },
+    "#presentNowBtn": () => openPresenter(currentSlide), "#presEndBtn": closePresenter,
+    "#presPrevBtn": () => { if (presSlide > 1) { presSlide--; renderPresenter(); } },
+    "#presNextBtn": () => { if (presSlide < 6) { presSlide++; renderPresenter(); } },
+    "#addSlideBtn": () => showToast("Added blank slide"), "#dupSlideBtn": () => showToast("Duplicated slide " + currentSlide),
+    "#delSlideBtn": () => showToast("Deleted slide " + currentSlide), "#resetBgBtn": () => $(`[data-theme="paper"]`).click()
+  }).forEach(([sel, fn]) => $(sel).addEventListener("click", fn));
+  $("#cmdInput").addEventListener("input", e => filterCmds(e.target.value));
+  $("#chartDataGrid").addEventListener("input", renderChartPreview);
+  $("#cmdScrim").addEventListener("click", e => { if (e.target === $("#cmdScrim")) closeModals(); });
+  $("#chartScrim").addEventListener("click", e => { if (e.target === $("#chartScrim")) closeModals(); });
+
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); return openCmdPalette(); }
+    if (e.key === "Escape") { closeMenus(); $("#cmdScrim").classList.remove("is-open"); $("#chartScrim").classList.remove("is-open"); if ($("#presenterView").classList.contains("is-open")) closePresenter(); return; }
+    if ($("#cmdScrim").classList.contains("is-open")) {
+      const vis = $$(".cmd-item").filter(el => el.style.display !== "none"), idx = vis.findIndex(el => el.classList.contains("is-active"));
+      if (e.key === "ArrowDown" && vis.length) { e.preventDefault(); vis.forEach(v => v.classList.remove("is-active")); vis[(idx + 1) % vis.length].classList.add("is-active"); }
+      else if (e.key === "ArrowUp" && vis.length) { e.preventDefault(); vis.forEach(v => v.classList.remove("is-active")); vis[(idx - 1 + vis.length) % vis.length].classList.add("is-active"); }
+      else if (e.key === "Enter" && idx >= 0) { e.preventDefault(); runCommand(vis[idx].dataset.cmd); }
+      return;
+    }
+    if ($("#presenterView").classList.contains("is-open")) {
+      if (e.key === "ArrowRight" && presSlide < 6) { presSlide++; renderPresenter(); }
+      if (e.key === "ArrowLeft" && presSlide > 1) { presSlide--; renderPresenter(); }
+      return;
+    }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+      const tool = toolKeys[e.key.toLowerCase()];
+      if (tool) $(`.tool-btn[data-tool="${tool}"]`).click();
+    }
+  });
+  renderLayers();
+})();
+</script>
+</body>
+</html>
