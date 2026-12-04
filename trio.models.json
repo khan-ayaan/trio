@@ -6,8 +6,10 @@
     "https://developers.openai.com/codex/models"
   ],
   "plans": { "claude": "", "chatgpt": "", "google": "" },
+  "handoff": "ask",
+  "swarm": "suggest",
   "jobs": {
-    "build":  { "tool": "agy",   "model": "gemini-pro-orchestrator-neon", "effort": "",       "locked": false, "reason": "Orchestrator: Neon plans, Hydrogen writes the code. Runs on the Google quota." },
+    "build":  { "tool": "agy",   "model": "gemini-pro-orchestrator-neon", "effort": "",       "locked": false, "reason": "Orchestrator: Neon plans, Hydrogen writes the code, both on XHigh (set in agy /model). Runs on the Google quota." },
     "review": { "tool": "codex", "model": "gpt-6.2-sol",   "effort": "medium", "locked": false, "reason": "Everyday coding model, cheaper per token than Astra. Medium is enough for a review." },
     "test":   { "tool": "codex", "model": "gpt-6.2-sol",   "effort": "low",    "locked": false, "reason": "Runs a script and reads files; little thinking needed." },
     "image":  { "tool": "codex", "model": "gpt-6.2-sol",   "effort": "low",    "locked": false, "reason": "The image tool does the drawing; the chat model only writes the prompt." },

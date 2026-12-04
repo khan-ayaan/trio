@@ -48,7 +48,7 @@ You need Windows with PowerShell 7.3 or newer, Claude Code, and accounts for the
    ```powershell
    Copy-Item -Recurse skills\* "$HOME\.claude\skills\"
    ```
-4. In Claude Code, say "set up trio". The `trio-setup` skill checks which tools and models you have, asks which plans you're on, and runs one search for the best model for each job: build, review, test, images and bug fixing. It shows you its choice with sources and saves it to `$HOME\.trio\models.json` once you agree. It doesn't search again unless you ask, and reminds you once after 30 days.
+4. In Claude Code, say "set up trio". The `trio-setup` skill checks which tools and models you have, asks which plans you're on, who should write new code (agy, Codex or Claude itself) and when Claude should hand it off (always, ask each time, or only when you say so), and runs one search for the best model for each job: build, review, test, images and bug fixing. It shows you its choice with sources and saves it to `$HOME\.trio\models.json` once you agree. It doesn't search again unless you ask, and reminds you once after 30 days.
 5. Ask for work the Trio way ("use antigravity for this, codex reviews"). The `antigravity-worker` and `codex-reviewer` skills take it from there.
 
 Until you run setup, Trio uses the defaults in [`trio.models.json`](trio.models.json), each with its reason and the date it was checked.
@@ -66,6 +66,9 @@ pwsh scripts/trio.ps1 check  -TextFrom brief.md              # free checks, no A
 pwsh scripts/trio.ps1 test   -TextFrom brief.md -Url http://127.0.0.1:8741/   # check, then Codex smoke test
 pwsh scripts/trio.ps1 models                                 # which model each job uses
 pwsh scripts/trio.ps1 models set -Job review -CodexModel gpt-6.2-sol -Lock    # your choice, kept
+pwsh scripts/trio.ps1 models set -Handoff auto                # new code always goes to the builder
+pwsh scripts/trio.ps1 models set -Job build -Tool codex -CodexModel gpt-6.2-sol   # no agy? Codex builds
+pwsh scripts/trio.ps1 models set -Swarm off                   # stop suggesting agy /swarm for big tasks
 ```
 
 Output goes to `.trio/`. `build` exits with an error if agy reports denied actions. That matters because a headless agy run can report `SUCCESS` after writing nothing at all; it happened on the first run of this project.

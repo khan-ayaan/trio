@@ -1,9 +1,27 @@
 ---
 name: antigravity-worker
-description: Delegate hands-on work (writing code, editing files, bulk changes, boilerplate, research drafts) to the Antigravity CLI (`agy`) so Claude acts only as planner, advisor and reviewer and saves Claude usage. Use when the user says "use antigravity", "give it to agy/gemini", "save usage", or asks Claude to plan/check while something else does the work.
+description: Delegate hands-on work (writing code, editing files, bulk changes, boilerplate, research drafts) to the Antigravity CLI (`agy`), or to Codex if the user chose Codex as builder, so Claude acts only as planner, advisor and reviewer and saves Claude usage. Use when the user says "use antigravity", "use trio", "give it to agy/gemini", "save usage", or asks Claude to plan/check while something else does the work. Also use at the start of ANY request to build or change code when the user has Trio set up (`$HOME\.trio\models.json` exists): the user's hand-off setting decides who writes the code.
 ---
 
 # Antigravity as the worker, Claude as planner and checker
+
+## Who writes the code? (check before every coding task)
+
+The user decided this during setup. Before writing any code, run `pwsh <trio repo>/scripts/trio.ps1 models`
+(or read `$HOME\.trio\models.json`) and follow the `handoff` line and the build job's `tool`:
+
+| `handoff` | What Claude does |
+|---|---|
+| `auto` | Send new code to the build tool (agy or Codex) without asking. |
+| `ask` | Ask once at the start of the task: "Should <build tool> write this, or should I?" |
+| `manual` | Write it yourself unless the user says "use trio", "use agy" or "use codex". |
+
+- If the user says who should build in the request itself, that wins over the setting.
+- Tiny edits (one or two lines) Claude may always do itself, in every mode.
+- Never write the code yourself and report it as a handoff. The user must be able to trust who did what.
+- No settings file: Trio isn't set up. Work normally and mention once that "set up trio" exists.
+
+## The worker
 
 `agy` is the Antigravity CLI at `$env:LOCALAPPDATA\agy\bin\agy.exe` (or `agy` on `PATH`), signed in with the user's Google account.
 It runs on the user's Google quota, not Claude's. Claude's job: plan, brief, dispatch, review, correct.
@@ -71,7 +89,60 @@ Claude does not do the bulk work itself while this mode is in use. `scripts/trio
    `agy -p "<what's wrong + exact fix wanted>" --conversation <id> --mode accept-edits`.
    Small one-line fixes are cheaper to just do directly.
    **If agy fails the same bug twice, escalate that bug to Codex** (`codex-reviewer` skill, section 2).
-7. **Report** to the user: what was done, what you verified, anything still open.
+7. **Report** to the user: what was done, what you verified, anything still open. End with a
+   **who did what** table (step, tool, evidence), filled in from the files the run left
+   (`.trio/build-*.json` or `.md`, `.trio/codex-*.md`, your own edits), never from memory:
+
+   | Step | Tool | Evidence |
+   |---|---|---|
+   | Code | agy | `.trio/build-20261204-101500.json` |
+   | Review | Codex | `.trio/codex-review.md`: 2 findings, both fixed |
+   | Images | Codex | `.trio/codex-img.md` |
+   | Small fix in `style.css` | Claude | one line, by hand |
+
+   If a step had no tool run, write the tool as "Claude" or "skipped". Don't leave it out.
+
+## Big tasks: agy Swarm (the user starts it)
+agy's `/swarm` turns one agy chat into a coordinator that splits a task into pieces, runs a worker
+per piece at the same time, and adds a `@verifier` that reads diffs and runs tests. It is strong on
+big work, but every worker is its own agent, so it uses Google quota much faster, and it only runs
+in an interactive agy, not headless. So Trio never starts it: Claude suggests it, the user starts it.
+Docs: https://antigravity.google/docs/swarm
+
+**When to suggest it.** Only if the `swarm` setting is `suggest` (see `trio.ps1 models`) and the task
+is big and splits cleanly: at least 3 parts that each own different files or folders (for example UI,
+API and tests, or several independent pages). Not for small tasks, single bugs or changes where every
+part touches the same files: use a normal build. Ask once, before briefing:
+"This is a big task that splits into <N> parts. agy Swarm can build them at the same time, with its own
+test checker, but it uses your Google quota much faster and you start it in agy yourself. Swarm, or a
+normal build?" The user decides; their answer only counts for this task.
+
+**If they choose Swarm:**
+1. Write the brief to `.trio/swarm-<name>.md` in the project, with the normal brief rules (exact text,
+   no commit/push/deploy/delete, the `$AgyFooter` text from `scripts/trio.ps1` at the end) plus:
+   - **Workstreams:** one per worker: name (`@ui`, `@api`), the files or folders it owns, the files it
+     must not touch, and what "done" means. No two workstreams own the same file.
+   - "Add one @verifier that reads every diff and runs <test command> before sign-off."
+   - "Do not commit, push or delete. When every workstream is done, post one summary with Changed,
+     Not done and Tested lists."
+2. Give the user the exact steps, in PowerShell code blocks:
+   ```powershell
+   cd <project folder>
+   ```
+   ```powershell
+   agy
+   ```
+   Then in agy: `/swarm Read .trio/swarm-<name>.md and run it as written.` Watch it with
+   `/swarm board` (Alt+S). Tell Claude when the swarm says it's done.
+3. When the user says it's done, check it as usual: `trio.ps1 check`, then Codex review and test,
+   then the final screenshots. The who-did-what table names it "agy Swarm" with the brief file as
+   evidence, plus Codex's and Claude's steps.
+
+## Codex as the builder
+If the build job's tool is `codex` (for users without agy, or by choice), `scripts/trio.ps1 build
+-Brief <file>` sends the brief to Codex with write access instead. The loop is the same, with two
+differences: Codex can run commands, so its report lists "Tested" with the real results, and there
+is no `-Conversation`; send fixes as a new short brief that names the files.
 
 ## When NOT to delegate
 - Tiny edits (faster to do directly than to brief).

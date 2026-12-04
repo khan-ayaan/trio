@@ -53,6 +53,12 @@ param(
     [string]$OutDir = '.trio/images',
 
     [string]$Job,
+    [ValidateSet('', 'agy', 'codex')]
+    [string]$Tool = '',
+    [ValidateSet('', 'auto', 'ask', 'manual')]
+    [string]$Handoff = '',
+    [ValidateSet('', 'suggest', 'off')]
+    [string]$Swarm = '',
     [switch]$Lock,
     [switch]$Unlock,
     [string]$From,
@@ -66,14 +72,14 @@ function Show-Usage {
         'Usage: pwsh -File scripts/trio.ps1 <subcommand> [options]',
         '',
         'Subcommands:',
-        '  build  -Brief <file> [-Conversation <id>] [-Model <agy model>] [-Effort high] [-Out <file>]',
+        '  build  -Brief <file> [-Conversation <id>] [-Model <agy model>] [-Effort high] [-CodexModel <m>] [-Out <file>]   agy or Codex, per settings',
         '  review [-Files a,b] [-Criteria "<text>"] [-CodexEffort medium] [-Out <file>]',
         '  fix    -Bug "<text>" [-Repro "<cmd>"] [-Tried "<text>"] [-CodexEffort high] [-Out <file>]',
         '  image  -Prompt "<text>" -Name <file.png> [-OutDir <dir>] [-CodexEffort low] [-Out <file>]',
         '  check  [-Files a,b] [-TextFrom <brief.md>] [-Out <file>]   free script checks, no AI',
         '  test   [-Files a,b] [-TextFrom <brief.md>] [-Url <local url>] [-Out <file>]   check, then Codex smoke test (only if check passes)',
         '  models                                   show the model for each job',
-        '  models set -Job <job> [-CodexModel <m>] [-CodexEffort <e>] [-Model <agy model>] [-Effort <e>] [-Lock|-Unlock]',
+        '  models set [-Job <job>] [-CodexModel <m>] [-CodexEffort <e>] [-Model <agy model>] [-Effort <e>] [-Lock|-Unlock] [-Tool agy|codex] [-Handoff auto|ask|manual] [-Swarm suggest|off]',
         '  models detect [-Candidates m1,m2] [-Out <file>]   what is installed and which models work',
         '  models save -From <file>                 save a researched choice (keeps locked jobs)',
         '',
@@ -113,7 +119,7 @@ function Find-Agy {
         $fallback = "$env:LOCALAPPDATA\agy\bin\agy.exe"
         if (Test-Path -LiteralPath $fallback) { return $fallback }
     }
-    throw 'Antigravity CLI (agy) was not found on PATH or at $env:LOCALAPPDATA\agy\bin\agy.exe. Install Antigravity from https://antigravity.google and sign in once by running agy.'
+    throw 'Antigravity CLI (agy) was not found on PATH or at $env:LOCALAPPDATA\agy\bin\agy.exe. Install Antigravity from https://antigravity.google and sign in once by running agy. Or let Codex build: pwsh scripts/trio.ps1 models set -Job build -Tool codex -CodexModel <model>'
 }
 
 function Find-Codex {
@@ -137,7 +143,11 @@ function Test-GitChanges {
 }
 
 $script:JobNames = @('build', 'review', 'test', 'image', 'fix')
+$script:HandoffModes = @('auto', 'ask', 'manual')
+$script:SwarmModes = @('suggest', 'off')
 $script:WarnedConfigPaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+$script:WarnedHandoffPaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+$script:WarnedSwarmPaths = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 
 function Read-JsonObject([string]$FilePath) {
     $raw = Get-Content -LiteralPath $FilePath -Raw -ErrorAction Stop
@@ -199,11 +209,13 @@ function Get-ModelConfig {
         'https://developers.openai.com/codex/models'
     )
     $plans = [PSCustomObject]@{ claude = ''; chatgpt = ''; google = '' }
+    $handoff = 'ask'
+    $swarm = 'suggest'
     $remindedOn = ''
     $hasUserFile = $false
 
     $jobs = @{
-        build  = [PSCustomObject]@{ tool = 'agy';   model = 'gemini-pro-orchestrator-neon'; effort = '';       locked = $false; reason = 'Orchestrator: Neon plans, Hydrogen writes the code. Runs on the Google quota.'; origin = 'default' }
+        build  = [PSCustomObject]@{ tool = 'agy';   model = 'gemini-pro-orchestrator-neon'; effort = '';       locked = $false; reason = 'Orchestrator: Neon plans, Hydrogen writes the code, both on XHigh (set in agy /model). Runs on the Google quota.'; origin = 'default' }
         review = [PSCustomObject]@{ tool = 'codex'; model = 'gpt-6.2-sol';                  effort = 'medium'; locked = $false; reason = 'Everyday coding model, cheaper per token than Astra. Medium is enough for a review.'; origin = 'default' }
         test   = [PSCustomObject]@{ tool = 'codex'; model = 'gpt-6.2-sol';                  effort = 'low';    locked = $false; reason = 'Runs a script and reads files; little thinking needed.'; origin = 'default' }
         image  = [PSCustomObject]@{ tool = 'codex'; model = 'gpt-6.2-sol';                  effort = 'low';    locked = $false; reason = 'The image tool does the drawing; the chat model only writes the prompt.'; origin = 'default' }
@@ -224,6 +236,24 @@ function Get-ModelConfig {
             }
             if ($null -ne $repoData.PSObject.Properties['plans'] -and $repoData.plans -is [PSCustomObject]) {
                 $plans = $repoData.plans
+            }
+            if ($null -ne $repoData.PSObject.Properties['handoff']) {
+                $rawHandoff = $repoData.handoff
+                $h = if ($rawHandoff -is [string]) { $rawHandoff.Trim().ToLowerInvariant() } else { '' }
+                if ($h -in $script:HandoffModes) {
+                    $handoff = $h
+                } elseif ($script:WarnedHandoffPaths.Add($repoPath)) {
+                    Write-Warning "Invalid handoff '$rawHandoff' in model config '$repoPath'; expected one of: $($script:HandoffModes -join ', '). Keeping '$handoff'."
+                }
+            }
+            if ($null -ne $repoData.PSObject.Properties['swarm']) {
+                $rawSwarm = $repoData.swarm
+                $s = if ($rawSwarm -is [string]) { $rawSwarm.Trim().ToLowerInvariant() } else { '' }
+                if ($s -in $script:SwarmModes) {
+                    $swarm = $s
+                } elseif ($script:WarnedSwarmPaths.Add($repoPath)) {
+                    Write-Warning "Invalid swarm '$rawSwarm' in model config '$repoPath'; expected one of: $($script:SwarmModes -join ', '). Keeping '$swarm'."
+                }
             }
             if ($null -ne $repoData.PSObject.Properties['jobs'] -and $repoData.jobs -is [PSCustomObject]) {
                 foreach ($prop in $repoData.jobs.PSObject.Properties) {
@@ -257,6 +287,24 @@ function Get-ModelConfig {
             if ($null -ne $userData.PSObject.Properties['plans'] -and $userData.plans -is [PSCustomObject]) {
                 $plans = $userData.plans
             }
+            if ($null -ne $userData.PSObject.Properties['handoff']) {
+                $rawHandoff = $userData.handoff
+                $h = if ($rawHandoff -is [string]) { $rawHandoff.Trim().ToLowerInvariant() } else { '' }
+                if ($h -in $script:HandoffModes) {
+                    $handoff = $h
+                } elseif ($script:WarnedHandoffPaths.Add($userPath)) {
+                    Write-Warning "Invalid handoff '$rawHandoff' in model config '$userPath'; expected one of: $($script:HandoffModes -join ', '). Keeping '$handoff'."
+                }
+            }
+            if ($null -ne $userData.PSObject.Properties['swarm']) {
+                $rawSwarm = $userData.swarm
+                $s = if ($rawSwarm -is [string]) { $rawSwarm.Trim().ToLowerInvariant() } else { '' }
+                if ($s -in $script:SwarmModes) {
+                    $swarm = $s
+                } elseif ($script:WarnedSwarmPaths.Add($userPath)) {
+                    Write-Warning "Invalid swarm '$rawSwarm' in model config '$userPath'; expected one of: $($script:SwarmModes -join ', '). Keeping '$swarm'."
+                }
+            }
             if ($null -ne $userData.PSObject.Properties['remindedOn'] -and $null -ne $userData.remindedOn) {
                 $remindedOn = [string]$userData.remindedOn
             }
@@ -282,6 +330,8 @@ function Get-ModelConfig {
         Checked       = $checked
         Sources       = $sources
         Plans         = $plans
+        Handoff       = $handoff
+        Swarm         = $swarm
         RemindedOn    = $remindedOn
         UserPath      = $userPath
         HasUserFile   = $hasUserFile
@@ -314,11 +364,23 @@ function Save-ModelConfig($Config) {
     } else {
         [PSCustomObject]@{ claude = ''; chatgpt = ''; google = '' }
     }
+    $handoffOut = if ($null -ne $Config.PSObject.Properties['Handoff'] -and $Config.Handoff -is [string] -and $Config.Handoff.Trim().ToLowerInvariant() -in $script:HandoffModes) {
+        $Config.Handoff.Trim().ToLowerInvariant()
+    } else {
+        'ask'
+    }
+    $swarmOut = if ($null -ne $Config.PSObject.Properties['Swarm'] -and $Config.Swarm -is [string] -and $Config.Swarm.Trim().ToLowerInvariant() -in $script:SwarmModes) {
+        $Config.Swarm.Trim().ToLowerInvariant()
+    } else {
+        'suggest'
+    }
     $payload = [ordered]@{
         schemaVersion = if ($Config.SchemaVersion) { [int]$Config.SchemaVersion } else { 1 }
         checked       = [string]$Config.Checked
         sources       = $sourcesOut
         plans         = $plansOut
+        handoff       = $handoffOut
+        swarm         = $swarmOut
         jobs          = $jobsOut
     }
     if (-not [string]::IsNullOrWhiteSpace($Config.RemindedOn)) {
@@ -360,6 +422,8 @@ function Write-ModelTable($Config) {
     }
     $lines.Add('')
     $lines.Add("Checked: $($Config.Checked)")
+    $lines.Add("Hand-off: $($Config.Handoff) (auto = new code goes to the build tool, ask = Claude asks each time, manual = only when you say so)")
+    $lines.Add("Swarm: $($Config.Swarm) (suggest = Claude suggests agy /swarm for big tasks that split cleanly, off = never)")
     if (Test-Path -LiteralPath $Config.UserPath) {
         if (-not $Config.HasUserFile) { $lines.Add("Your settings file $($Config.UserPath) could not be read, so these are the repo defaults. Fix it or run setup again.") }
     } elseif (-not $Config.HasUserFile) {
@@ -514,6 +578,11 @@ You are running headless: shell commands will be denied. Use only file read/writ
 Facts: use only the facts and the exact text given in this brief. If a fact, name, number, link or piece of text you need is missing, write `[TODO: what is missing]` in its place. Never invent one.
 Honesty: you cannot run, build or test anything, so never say it works or is tested. End your reply with three lists: "Changed" (file: one line per change), "Not done" (anything from the brief you skipped or could not finish), and "Unverified" (what someone must still run or look at).
 '@
+$CodexBuildFooter = @'
+Do not commit, push, deploy or delete files.
+Facts: use only the facts and the exact text given in this brief. If a fact, name, number, link or piece of text you need is missing, write `[TODO: what is missing]` in its place. Never invent one.
+Honesty: you may run commands to test your work. End your reply with three lists: "Changed" (file: one line per change), "Not done" (anything from the brief you skipped or could not finish), and "Tested" (each command you ran and its real result; write "nothing" if you ran none).
+'@
 
 try {
     switch ($Command.ToLowerInvariant()) {
@@ -525,65 +594,82 @@ try {
             Test-ModelAge
             if (-not $Brief) { throw 'build requires -Brief <file>.' }
             if (-not (Test-Path -LiteralPath $Brief)) { throw "Brief file not found: $Brief" }
-            $agy = Find-Agy
-            $briefText = (Get-Content -LiteralPath $Brief -Raw -ErrorAction Stop).TrimEnd() + "`n`n$AgyFooter"
-            $outRel = if ($Out) { $Out } else { ".trio/build-$(Get-Date -Format 'yyyyMMdd-HHmmss').json" }
-            $outPath = Prepare-OutFile $outRel
             $buildJob = (Get-ModelConfig).Jobs['build']
-            $useModel = if ($Model) { $Model } elseif ($buildJob -and $buildJob.model) { [string]$buildJob.model } else { '' }
-            $useEffort = if ($Effort) { $Effort } elseif ($buildJob -and $buildJob.effort) { [string]$buildJob.effort } else { '' }
-            $agyArgs = @('-p', $briefText, '--mode', 'accept-edits', '--output-format', 'json', '--print-timeout', '0')
-            if ($Conversation) { $agyArgs += @('--conversation', $Conversation) }
-            if ($useEffort) { $agyArgs += @('--effort', $useEffort) }
-            if ($useModel) { $agyArgs += @('--model', $useModel) }
-            $raw = (& $agy @agyArgs) -join [Environment]::NewLine
-            $code = $LASTEXITCODE
-            Set-Content -LiteralPath $outPath -Value $raw -Encoding utf8 -ErrorAction Stop
-            try {
-                $parsed = $raw | ConvertFrom-Json -ErrorAction Stop
-            } catch {
-                Write-Warning "Could not parse agy JSON output ($outPath). Headless agy auto-denies shell commands; make sure the brief says 'use file tools only'."
-                exit 1
+            $buildTool = if ($buildJob -and $buildJob.tool) { ([string]$buildJob.tool).Trim().ToLowerInvariant() } else { '' }
+            if ($buildTool -notin @('agy', 'codex')) {
+                throw "Job 'build' tool must be agy or codex."
             }
-            $convId = if ($parsed.PSObject.Properties['conversation_id'] -and $parsed.conversation_id) {
-                [string]$parsed.conversation_id
-            } elseif ($parsed.PSObject.Properties['conversation'] -and $parsed.conversation) {
-                [string]$parsed.conversation
+            if ($buildTool -eq 'codex') {
+                if ($PSBoundParameters.ContainsKey('Conversation') -or $PSBoundParameters.ContainsKey('Model') -or $PSBoundParameters.ContainsKey('Effort')) {
+                    throw 'With Codex as builder use -CodexModel / -CodexEffort; -Conversation is agy only.'
+                }
+                $codex = Find-Codex
+                # Start with a word, so a brief opening with '-' or '---' is not read as a Codex option.
+                $briefText = "Brief:`n" + (Get-Content -LiteralPath $Brief -Raw -ErrorAction Stop).TrimEnd() + "`n`n$CodexBuildFooter"
+                $outRel = if ($Out) { $Out } else { ".trio/build-$(Get-Date -Format 'yyyyMMdd-HHmmss').md" }
+                $outPath = Prepare-OutFile $outRel
+                $cwd = (Get-Location).ProviderPath
+                Invoke-CodexRun $codex @('exec', '-s', 'workspace-write', '--skip-git-repo-check', '-C', $cwd, '-o', $outPath, $briefText) $outPath
             } else {
-                $null
-            }
-            if ($convId) { Write-Output "conversation_id: $convId" }
-            $finalText = $null
-            foreach ($k in 'response', 'result', 'text', 'output', 'content', 'message') {
-                $p = $parsed.PSObject.Properties[$k]
-                if ($null -ne $p -and $null -ne $p.Value) {
-                    if ($p.Value -is [string]) { $finalText = $p.Value; break }
-                    if ($p.Value.PSObject.Properties['text']) { $finalText = [string]$p.Value.text; break }
-                    if ($p.Value.PSObject.Properties['content']) { $finalText = [string]$p.Value.content; break }
+                $agy = Find-Agy
+                $briefText = (Get-Content -LiteralPath $Brief -Raw -ErrorAction Stop).TrimEnd() + "`n`n$AgyFooter"
+                $outRel = if ($Out) { $Out } else { ".trio/build-$(Get-Date -Format 'yyyyMMdd-HHmmss').json" }
+                $outPath = Prepare-OutFile $outRel
+                $useModel = if ($Model) { $Model } elseif ($buildJob -and $buildJob.model) { [string]$buildJob.model } else { '' }
+                $useEffort = if ($Effort) { $Effort } elseif ($buildJob -and $buildJob.effort) { [string]$buildJob.effort } else { '' }
+                $agyArgs = @('-p', $briefText, '--mode', 'accept-edits', '--output-format', 'json', '--print-timeout', '0')
+                if ($Conversation) { $agyArgs += @('--conversation', $Conversation) }
+                if ($useEffort) { $agyArgs += @('--effort', $useEffort) }
+                if ($useModel) { $agyArgs += @('--model', $useModel) }
+                $raw = (& $agy @agyArgs) -join [Environment]::NewLine
+                $code = $LASTEXITCODE
+                Set-Content -LiteralPath $outPath -Value $raw -Encoding utf8 -ErrorAction Stop
+                try {
+                    $parsed = $raw | ConvertFrom-Json -ErrorAction Stop
+                } catch {
+                    Write-Warning "Could not parse agy JSON output ($outPath). Headless agy auto-denies shell commands; make sure the brief says 'use file tools only'."
+                    exit 1
                 }
-            }
-            $status = if ($parsed.PSObject.Properties['status'] -and $null -ne $parsed.status) { [string]$parsed.status } else { '' }
-            $denied = @()
-            if ($parsed.PSObject.Properties['denied_actions'] -and $null -ne $parsed.denied_actions) {
-                foreach ($item in @($parsed.denied_actions)) {
-                    if ($null -eq $item) { $denied += '(unnamed)'; continue }
-                    if ($item -is [string]) { $denied += $item }
-                    elseif ($item.PSObject.Properties['name'] -and $item.name) { $denied += [string]$item.name }
-                    elseif ($item.PSObject.Properties['tool_name'] -and $item.tool_name) { $denied += [string]$item.tool_name }
-                    elseif ($item.PSObject.Properties['tool'] -and $item.tool) { $denied += [string]$item.tool }
-                    elseif ($item.PSObject.Properties['action'] -and $item.action) { $denied += [string]$item.action }
-                    else { $denied += ($item | ConvertTo-Json -Compress) }
+                $convId = if ($parsed.PSObject.Properties['conversation_id'] -and $parsed.conversation_id) {
+                    [string]$parsed.conversation_id
+                } elseif ($parsed.PSObject.Properties['conversation'] -and $parsed.conversation) {
+                    [string]$parsed.conversation
+                } else {
+                    $null
                 }
-            }
-            if ($status -ne 'SUCCESS' -or $denied.Count -gt 0 -or $code -ne 0) {
-                $deniedList = if ($denied.Count -gt 0) { $denied -join ', ' } else { 'none' }
-                $shownStatus = if ($status) { $status } else { 'missing' }
-                $hint = if ($denied.Count -gt 0) { " Headless agy auto-denies shell commands; the brief should say 'use file tools only'." } else { " See agy's error output above." }
-                Write-Warning "agy finished with status='$shownStatus' (exit $code), denied_actions=[$deniedList].$hint Raw JSON: $outPath"
+                if ($convId) { Write-Output "conversation_id: $convId" }
+                $finalText = $null
+                foreach ($k in 'response', 'result', 'text', 'output', 'content', 'message') {
+                    $p = $parsed.PSObject.Properties[$k]
+                    if ($null -ne $p -and $null -ne $p.Value) {
+                        if ($p.Value -is [string]) { $finalText = $p.Value; break }
+                        if ($p.Value.PSObject.Properties['text']) { $finalText = [string]$p.Value.text; break }
+                        if ($p.Value.PSObject.Properties['content']) { $finalText = [string]$p.Value.content; break }
+                    }
+                }
+                $status = if ($parsed.PSObject.Properties['status'] -and $null -ne $parsed.status) { [string]$parsed.status } else { '' }
+                $denied = @()
+                if ($parsed.PSObject.Properties['denied_actions'] -and $null -ne $parsed.denied_actions) {
+                    foreach ($item in @($parsed.denied_actions)) {
+                        if ($null -eq $item) { $denied += '(unnamed)'; continue }
+                        if ($item -is [string]) { $denied += $item }
+                        elseif ($item.PSObject.Properties['name'] -and $item.name) { $denied += [string]$item.name }
+                        elseif ($item.PSObject.Properties['tool_name'] -and $item.tool_name) { $denied += [string]$item.tool_name }
+                        elseif ($item.PSObject.Properties['tool'] -and $item.tool) { $denied += [string]$item.tool }
+                        elseif ($item.PSObject.Properties['action'] -and $item.action) { $denied += [string]$item.action }
+                        else { $denied += ($item | ConvertTo-Json -Compress) }
+                    }
+                }
+                if ($status -ne 'SUCCESS' -or $denied.Count -gt 0 -or $code -ne 0) {
+                    $deniedList = if ($denied.Count -gt 0) { $denied -join ', ' } else { 'none' }
+                    $shownStatus = if ($status) { $status } else { 'missing' }
+                    $hint = if ($denied.Count -gt 0) { " Headless agy auto-denies shell commands; the brief should say 'use file tools only'." } else { " See agy's error output above." }
+                    Write-Warning "agy finished with status='$shownStatus' (exit $code), denied_actions=[$deniedList].$hint Raw JSON: $outPath"
+                    if ($finalText) { Write-Output $finalText }
+                    exit 1
+                }
                 if ($finalText) { Write-Output $finalText }
-                exit 1
             }
-            if ($finalText) { Write-Output $finalText }
         }
         'review' {
             Test-ModelAge
@@ -667,33 +753,89 @@ try {
                     Write-ModelTable $cfg
                 }
                 'set' {
-                    if ([string]::IsNullOrWhiteSpace($Job)) {
-                        throw "models set requires -Job <job>. Valid jobs: $($script:JobNames -join ', ')."
+                    $hasJob = -not [string]::IsNullOrWhiteSpace($Job)
+                    $hasHandoff = -not [string]::IsNullOrWhiteSpace($Handoff)
+                    $hasSwarm = -not [string]::IsNullOrWhiteSpace($Swarm)
+                    $hasTool = -not [string]::IsNullOrWhiteSpace($Tool)
+                    if (-not $hasJob -and -not $hasHandoff -and -not $hasSwarm) {
+                        throw 'models set needs -Job <job>, -Handoff <auto|ask|manual> or -Swarm <suggest|off>.'
                     }
-                    $jobKey = $Job.Trim().ToLowerInvariant()
-                    if ($jobKey -notin $script:JobNames) {
-                        throw "Unknown job '$Job'. Valid jobs: $($script:JobNames -join ', ')."
-                    }
-                    if ($Lock -and $Unlock) {
-                        throw 'Cannot specify both -Lock and -Unlock.'
+                    $jobKey = ''
+                    if ($hasJob) {
+                        $jobKey = $Job.Trim().ToLowerInvariant()
+                        if ($jobKey -notin $script:JobNames) {
+                            throw "Unknown job '$Job'. Valid jobs: $($script:JobNames -join ', ')."
+                        }
+                        if ($hasTool -and $jobKey -ne 'build') {
+                            throw 'Only the build job can change tool.'
+                        }
+                        if ($Lock -and $Unlock) {
+                            throw 'Cannot specify both -Lock and -Unlock.'
+                        }
+                    } else {
+                        if ($hasTool) {
+                            throw 'Only the build job can change tool.'
+                        }
+                        if ($Lock -or $Unlock -or $PSBoundParameters.ContainsKey('Model') -or $PSBoundParameters.ContainsKey('Effort') -or $PSBoundParameters.ContainsKey('CodexModel') -or $PSBoundParameters.ContainsKey('CodexEffort')) {
+                            throw 'Specify -Job <job> to change model, effort, or lock.'
+                        }
                     }
                     $cfg = Get-ModelConfig
-                    $target = $cfg.Jobs[$jobKey]
-                    if ($jobKey -eq 'build') {
-                        if ($PSBoundParameters.ContainsKey('CodexModel') -or $PSBoundParameters.ContainsKey('CodexEffort')) {
-                            throw "Job 'build' uses agy; pass -Model and/or -Effort instead of -CodexModel / -CodexEffort."
+                    if ($hasJob) {
+                        $target = $cfg.Jobs[$jobKey]
+                        if ($jobKey -eq 'build') {
+                            $oldTool = if ($target.tool) { ([string]$target.tool).Trim().ToLowerInvariant() } else { '' }
+                            $effectiveTool = if ($hasTool) { $Tool.ToLowerInvariant() } else { $oldTool }
+                            if ($effectiveTool -notin @('agy', 'codex')) {
+                                throw "Job 'build' tool must be agy or codex."
+                            }
+                            if ($effectiveTool -eq 'agy') {
+                                if ($PSBoundParameters.ContainsKey('CodexModel') -or $PSBoundParameters.ContainsKey('CodexEffort')) {
+                                    throw "Job 'build' uses agy; pass -Model and/or -Effort instead of -CodexModel / -CodexEffort."
+                                }
+                            } else {
+                                if ($PSBoundParameters.ContainsKey('Model') -or $PSBoundParameters.ContainsKey('Effort')) {
+                                    throw "Job 'build' uses codex; pass -CodexModel and/or -CodexEffort."
+                                }
+                            }
+                            $toolChanged = $hasTool -and ($effectiveTool -ne $oldTool)
+                            if ($toolChanged) {
+                                $target.tool = $effectiveTool
+                                $target.model = ''
+                                $target.effort = ''
+                                $target.reason = 'Chosen by the user.'
+                            }
+                            if ($effectiveTool -eq 'agy') {
+                                if ($PSBoundParameters.ContainsKey('Model')) { $target.model = $Model }
+                                if ($PSBoundParameters.ContainsKey('Effort')) { $target.effort = $Effort }
+                                $modelGiven = $PSBoundParameters.ContainsKey('Model') -and -not [string]::IsNullOrWhiteSpace($Model)
+                                if ($toolChanged -and -not $modelGiven) {
+                                    Write-Warning 'Build tool is now agy; set a model with: pwsh scripts/trio.ps1 models set -Job build -Model <model>'
+                                }
+                            } else {
+                                if ($PSBoundParameters.ContainsKey('CodexModel')) { $target.model = $CodexModel }
+                                if ($PSBoundParameters.ContainsKey('CodexEffort')) { $target.effort = $CodexEffort }
+                                $modelGiven = $PSBoundParameters.ContainsKey('CodexModel') -and -not [string]::IsNullOrWhiteSpace($CodexModel)
+                                if ($toolChanged -and -not $modelGiven) {
+                                    Write-Warning 'Build tool is now codex; set a model with: pwsh scripts/trio.ps1 models set -Job build -CodexModel <model>'
+                                }
+                            }
+                        } else {
+                            if ($PSBoundParameters.ContainsKey('Model') -or $PSBoundParameters.ContainsKey('Effort')) {
+                                throw "Job '$jobKey' uses codex; pass -CodexModel and/or -CodexEffort instead of -Model / -Effort."
+                            }
+                            if ($PSBoundParameters.ContainsKey('CodexModel')) { $target.model = $CodexModel }
+                            if ($PSBoundParameters.ContainsKey('CodexEffort')) { $target.effort = $CodexEffort }
                         }
-                        if ($PSBoundParameters.ContainsKey('Model')) { $target.model = $Model }
-                        if ($PSBoundParameters.ContainsKey('Effort')) { $target.effort = $Effort }
-                    } else {
-                        if ($PSBoundParameters.ContainsKey('Model') -or $PSBoundParameters.ContainsKey('Effort')) {
-                            throw "Job '$jobKey' uses codex; pass -CodexModel and/or -CodexEffort instead of -Model / -Effort."
-                        }
-                        if ($PSBoundParameters.ContainsKey('CodexModel')) { $target.model = $CodexModel }
-                        if ($PSBoundParameters.ContainsKey('CodexEffort')) { $target.effort = $CodexEffort }
+                        if ($Lock) { $target.locked = $true }
+                        elseif ($Unlock) { $target.locked = $false }
                     }
-                    if ($Lock) { $target.locked = $true }
-                    elseif ($Unlock) { $target.locked = $false }
+                    if ($hasHandoff) {
+                        $cfg.Handoff = $Handoff.ToLowerInvariant()
+                    }
+                    if ($hasSwarm) {
+                        $cfg.Swarm = $Swarm.ToLowerInvariant()
+                    }
                     Save-ModelConfig $cfg
                     Write-ModelTable (Get-ModelConfig)
                 }
@@ -732,7 +874,7 @@ try {
                         foreach ($k in $orderedKeys) {
                             if (-not $cfg.Jobs.ContainsKey($k)) { continue }
                             $j = $cfg.Jobs[$k]
-                            if ($j.tool -eq 'codex' -and -not [string]::IsNullOrWhiteSpace($j.model)) {
+                            if (([string]$j.tool).Trim() -eq 'codex' -and -not [string]::IsNullOrWhiteSpace($j.model)) {
                                 $m = ([string]$j.model).Trim()
                                 if ($seen.Add($m)) { $candidateList.Add($m) }
                             }
@@ -827,6 +969,24 @@ try {
                     $cfg.Checked = (Get-Date).ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
                     if ($null -ne $incoming.PSObject.Properties['plans'] -and $incoming.plans -is [PSCustomObject]) {
                         $cfg.Plans = $incoming.plans
+                    }
+                    if ($null -ne $incoming.PSObject.Properties['handoff']) {
+                        $rawHandoff = $incoming.handoff
+                        $h = if ($rawHandoff -is [string]) { $rawHandoff.Trim().ToLowerInvariant() } else { '' }
+                        if ($h -in $script:HandoffModes) {
+                            $cfg.Handoff = $h
+                        } else {
+                            Write-Warning "Invalid handoff '$rawHandoff' in '$From'; expected one of: $($script:HandoffModes -join ', '). Keeping '$($cfg.Handoff)'."
+                        }
+                    }
+                    if ($null -ne $incoming.PSObject.Properties['swarm']) {
+                        $rawSwarm = $incoming.swarm
+                        $s = if ($rawSwarm -is [string]) { $rawSwarm.Trim().ToLowerInvariant() } else { '' }
+                        if ($s -in $script:SwarmModes) {
+                            $cfg.Swarm = $s
+                        } else {
+                            Write-Warning "Invalid swarm '$rawSwarm' in '$From'; expected one of: $($script:SwarmModes -join ', '). Keeping '$($cfg.Swarm)'."
+                        }
                     }
                     if ($null -ne $incoming.PSObject.Properties['sources'] -and $null -ne $incoming.sources) {
                         $cfg.Sources = [string[]]@($incoming.sources | ForEach-Object { [string]$_ })
