@@ -783,7 +783,7 @@
       "layout": "pic-text",
       "background": { "type": "theme", "value": "" },
       "transition": { "type": "fade", "duration": 500 },
-      "notes": "Closing slide: how to try Trio locally with python -m http.server, use skills/ and scripts/trio.ps1, and find the repository by Ayaan Khan (@Ayaan-software1) under GPL-3.0.",
+      "notes": "Closing slide: how to try Trio locally with python -m http.server, use skills/ and scripts/trio.ps1, and find the repository by Ayaan Khan (@khan-ayaan) under GPL-3.0.",
       "elements": [
         {
           "id": "sc-8-title",
@@ -815,8 +815,8 @@
           "text": [
             { "text": "Build with Trio\n\n", "bold": true, "italic": false, "underline": false, "color": "theme-accent" },
             { "text": "1. Copy skills/ into Claude Code and run scripts/trio.ps1.\n2. Edit this deck, test Presenter view, or export it as PDF, PNG, or .trio.json.\n3. Serve locally:\n   python -m http.server 8000 --directory demo\n\n", "bold": false, "italic": false, "underline": false, "color": null },
-            { "text": "Repo: github.com/Ayaan-software1/trio\n", "bold": true, "italic": false, "underline": false, "color": null },
-            { "text": "By Ayaan Khan (@Ayaan-software1) · GPL-3.0", "bold": false, "italic": false, "underline": false, "color": null }
+            { "text": "Repo: github.com/khan-ayaan/trio\n", "bold": true, "italic": false, "underline": false, "color": null },
+            { "text": "By Ayaan Khan (@khan-ayaan) · GPL-3.0", "bold": false, "italic": false, "underline": false, "color": null }
           ],
           "fontSize": 27,
           "lineHeight": 1.48,

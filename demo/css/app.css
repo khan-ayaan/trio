@@ -1,5 +1,21 @@
 /* Oratis Application Styles (Light + Dark tokens) */
 
+/* Inter Tight (SIL OFL 1.1, see assets/fonts/OFL.txt), bundled for app chrome headings and slides. */
+@font-face {
+  font-family: "Inter Tight";
+  src: url("../assets/fonts/InterTight-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter Tight";
+  src: url("../assets/fonts/InterTight-latin-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root,
 [data-color-mode="light"] {
   --bg-app: #FAF8F4;
@@ -8,19 +24,19 @@
   --bg-active: #E8E4DA;
   --ink: #1F1F24;
   --ink-muted: #57565E;
-  --border: #E4E4E7;
-  --border-strong: #D4D4D8;
-  --accent: #0F766E;
-  --accent-hover: #115E59;
-  --accent-active: #134E4A;
+  --border: #E3DED3;
+  --border-strong: #CEC8BB;
+  --accent: #0D6E63;
+  --accent-hover: #0B5D54;
+  --accent-active: #094C45;
   --accent-ink: #FFFFFF;
-  --accent-tint: rgba(15, 118, 110, 0.10);
-  --accent-border: rgba(15, 118, 110, 0.35);
-  --rail-hover-bg: #F4F4F5;
-  --rail-active-bg: #18181B;
+  --accent-tint: rgba(13, 110, 99, 0.10);
+  --accent-border: rgba(13, 110, 99, 0.35);
+  --rail-hover-bg: #EFEBE2;
+  --rail-active-bg: #1F1F24;
   --rail-active-ink: #FFFFFF;
   --start-preview-bg: #FFFFFF;
-  --start-preview-border: #E4E4E7;
+  --start-preview-border: #E3DED3;
   --danger: #DC2626;
   --danger-hover: #B91C1C;
   --danger-tint: #FEF2F2;
@@ -32,33 +48,33 @@
 }
 
 [data-color-mode="dark"] {
-  --bg-app: #111113;
-  --bg-surface: #18181B;
-  --bg-subtle: #202024;
-  --bg-active: #27272A;
-  --ink: #F4F4F5;
-  --ink-muted: #A1A1AA;
-  --border: #27272A;
-  --border-strong: #3F3F46;
-  --accent: #2DD4BF;
-  --accent-hover: #5EEAD4;
-  --accent-active: #14B8A6;
-  --accent-ink: #042F2E;
-  --accent-tint: rgba(45, 212, 191, 0.12);
-  --accent-border: rgba(45, 212, 191, 0.38);
-  --rail-hover-bg: #27272A;
-  --rail-active-bg: #F4F4F5;
-  --rail-active-ink: #18181B;
-  --start-preview-bg: #18181B;
-  --start-preview-border: #27272A;
+  --bg-app: #0F1312;
+  --bg-surface: #161B1A;
+  --bg-subtle: #1C2221;
+  --bg-active: #252C2A;
+  --ink: #EEF2F0;
+  --ink-muted: #9BA8A4;
+  --border: #252C2A;
+  --border-strong: #3A4441;
+  --accent: #3FCFB2;
+  --accent-hover: #6FDDC6;
+  --accent-active: #27B89B;
+  --accent-ink: #04231E;
+  --accent-tint: rgba(63, 207, 178, 0.12);
+  --accent-border: rgba(63, 207, 178, 0.38);
+  --rail-hover-bg: #252C2A;
+  --rail-active-bg: #EEF2F0;
+  --rail-active-ink: #161B1A;
+  --start-preview-bg: #161B1A;
+  --start-preview-border: #252C2A;
   --danger: #F87171;
   --danger-hover: #EF4444;
   --danger-tint: rgba(248, 113, 113, 0.16);
   --radius: 8px;
   --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.32);
   --backdrop: rgba(6, 7, 10, 0.68);
-  --toast-bg: #F4F4F5;
-  --toast-ink: #18181B;
+  --toast-bg: #EEF2F0;
+  --toast-ink: #161B1A;
 }
 
 *, *::before, *::after {
@@ -104,6 +120,21 @@ button, input, select, textarea {
   font-family: inherit;
   font-size: 15px;
   color: var(--ink);
+}
+
+.brand,
+.home-section-title,
+.start-card-title,
+.deck-card-title,
+.showcase-title,
+.file-name-input,
+.dialog-title,
+.popover-title,
+.design-header-title,
+.panel-section-title,
+.slides-title,
+.pv-title {
+  font-family: "Inter Tight", system-ui, "Segoe UI", Roboto, sans-serif;
 }
 
 button:focus-visible,
@@ -245,7 +276,7 @@ textarea:focus-visible,
 }
 
 [data-color-mode="dark"] .split-btn .split-main {
-  border-right-color: rgba(4, 47, 46, 0.28);
+  border-right-color: rgba(4, 35, 30, 0.28);
 }
 
 .split-btn .split-caret {
@@ -358,17 +389,39 @@ textarea:focus-visible,
 }
 
 .save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 13px;
   font-weight: 500;
   color: var(--ink-muted);
   padding: 0 6px;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.save-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16A34A;
+  flex-shrink: 0;
+}
+
+.save-status.is-saving::before {
+  background: #D97706;
 }
 
 .save-status.is-warning,
 .save-status.is-error {
   color: var(--danger);
   font-weight: 600;
+}
+
+.save-status.is-warning::before,
+.save-status.is-error::before {
+  background: var(--danger);
 }
 
 /* Segmented Appearance Switch (Home) */
@@ -1763,9 +1816,9 @@ textarea:focus-visible,
 
 .pv-btn.is-active,
 .pv-btn[aria-pressed="true"] {
-  background: rgba(45, 212, 191, 0.16);
-  border-color: #2DD4BF;
-  color: #5EEAD4;
+  background: var(--accent-tint);
+  border-color: var(--accent);
+  color: var(--accent-hover);
 }
 
 .pv-main {
@@ -2343,30 +2396,24 @@ textarea:focus-visible,
   }
   .file-name-input {
     flex: 1 1 56px;
-    min-width: 52px;
+    min-width: 0;
     max-width: none;
     padding: 0 6px;
     font-size: 14px;
   }
   .save-status {
-    width: 10px;
-    height: 10px;
-    min-width: 10px;
-    padding: 0;
-    margin: 0 2px;
-    border-radius: 50%;
-    font-size: 0;
-    line-height: 0;
+    padding: 0 2px;
+    gap: 4px;
+    font-size: 12px;
+    flex: 0 1 auto;
+    min-width: 0;
     overflow: hidden;
-    flex-shrink: 0;
-    background: #16A34A;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
-  .save-status.is-saving {
-    background: #D97706;
-  }
-  .save-status.is-warning,
-  .save-status.is-error {
-    background: var(--danger);
+  .save-status::before {
+    width: 7px;
+    height: 7px;
   }
   #present-btn {
     padding: 0 8px;
@@ -2601,5 +2648,40 @@ textarea:focus-visible,
   }
   .decks-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Narrow phone editor top bar (<= 360px): move Undo/Redo into More menu, keep >= 8px between tap targets */
+@media (max-width: 360px) {
+  .app-shell .topbar {
+    padding: 0 6px;
+    gap: 8px;
+  }
+  .app-shell .topbar-left {
+    gap: 8px;
+    overflow: hidden;
+  }
+  .app-shell .topbar-right {
+    gap: 8px;
+  }
+  #undo-btn,
+  #redo-btn {
+    display: none;
+  }
+  #home-btn,
+  .mobile-more-btn {
+    min-width: 36px;
+    width: 36px;
+    flex-shrink: 0;
+  }
+  .file-name-input {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 4px;
+  }
+  #present-btn {
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 13px;
   }
 }

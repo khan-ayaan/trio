@@ -53,7 +53,7 @@ param(
     [string]$OutDir = '.trio/images',
 
     [string]$Job,
-    [ValidateSet('', 'agy', 'codex')]
+    [ValidateSet('', 'agy', 'codex', 'claude', 'agy-swarm')]
     [string]$Tool = '',
     [ValidateSet('', 'auto', 'ask', 'manual')]
     [string]$Handoff = '',
@@ -62,7 +62,16 @@ param(
     [switch]$Lock,
     [switch]$Unlock,
     [string]$From,
-    [string[]]$Candidates
+    [string[]]$Candidates,
+
+    [string]$Note,
+    [string]$Evidence,
+    [ValidateSet('', 'running', 'done', 'failed')]
+    [string]$State = '',
+    [string]$Id,
+    [switch]$Open,
+    [switch]$Watch,
+    [int]$Last = 10
 )
 
 $PSNativeCommandUseErrorActionPreference = $false
@@ -78,6 +87,9 @@ function Show-Usage {
         '  image  -Prompt "<text>" -Name <file.png> [-OutDir <dir>] [-CodexEffort low] [-Out <file>]',
         '  check  [-Files a,b] [-TextFrom <brief.md>] [-Out <file>]   free script checks, no AI',
         '  test   [-Files a,b] [-TextFrom <brief.md>] [-Url <local url>] [-Out <file>]   check, then Codex smoke test (only if check passes)',
+        '  status [-Last 10]                        what is running now and the last runs',
+        '  dashboard [-Open] [-Watch]               write .trio/dashboard.html (-Watch keeps it updating)',
+        '  log    -Tool claude|agy-swarm|agy|codex -Job <job> -Note "<text>" [-Evidence <file>] [-State running|done|failed] [-Id <id>]   log a step Trio did not run',
         '  models                                   show the model for each job',
         '  models set [-Job <job>] [-CodexModel <m>] [-CodexEffort <e>] [-Model <agy model>] [-Effort <e>] [-Lock|-Unlock] [-Tool agy|codex] [-Handoff auto|ask|manual] [-Swarm suggest|off]',
         '  models detect [-Candidates m1,m2] [-Out <file>]   what is installed and which models work',
@@ -461,14 +473,32 @@ function Test-ModelAge {
     }
 }
 
+function Get-JobSetting([string]$JobName) {
+    $key = $JobName.ToLowerInvariant()
+    $jobCfg = (Get-ModelConfig).Jobs[$key]
+    $toolName = if ($jobCfg -and $jobCfg.tool) { ([string]$jobCfg.tool).Trim().ToLowerInvariant() } else { '' }
+    if ($key -eq 'build' -and $toolName -eq 'agy') {
+        $m = if ($Model) { $Model } elseif ($jobCfg -and $jobCfg.model) { [string]$jobCfg.model } else { '' }
+        $e = if ($Effort) { $Effort } elseif ($jobCfg -and $jobCfg.effort) { [string]$jobCfg.effort } else { '' }
+    } else {
+        $m = if ($CodexModel) { $CodexModel } elseif ($jobCfg -and $jobCfg.model) { [string]$jobCfg.model } else { '' }
+        $e = if ($CodexEffort) { $CodexEffort } elseif ($jobCfg -and $jobCfg.effort) { [string]$jobCfg.effort } else { '' }
+    }
+    return [PSCustomObject]@{
+        Tool   = $toolName
+        Model  = $m
+        Effort = $e
+    }
+}
+
 function Invoke-CodexRun([string]$CodexExe, [string[]]$CodexArgs, [string]$OutPath) {
     $logPath = "$OutPath.log"
     $existedBefore = Test-Path -LiteralPath $OutPath
     $beforeTime = if ($existedBefore) { (Get-Item -LiteralPath $OutPath).LastWriteTimeUtc } else { $null }
     # Per-subcommand defaults from model config; -CodexModel / -CodexEffort override them.
-    $jobCfg = (Get-ModelConfig).Jobs[$Command.ToLowerInvariant()]
-    $useModel = if ($CodexModel) { $CodexModel } elseif ($jobCfg -and $jobCfg.model) { [string]$jobCfg.model } else { '' }
-    $useEffort = if ($CodexEffort) { $CodexEffort } elseif ($jobCfg -and $jobCfg.effort) { [string]$jobCfg.effort } else { '' }
+    $setting = Get-JobSetting $Command
+    $useModel = $setting.Model
+    $useEffort = $setting.Effort
     $prefix = @()
     if ($useModel) { $prefix += @('-m', $useModel) }
     if ($useEffort) { $prefix += @('-c', "model_reasoning_effort=`"$useEffort`"") }
@@ -484,13 +514,22 @@ function Invoke-CodexRun([string]$CodexExe, [string[]]$CodexArgs, [string]$OutPa
 }
 
 function Get-CheckFiles {
+    $skip = @('.trio/runs.jsonl', '.trio/dashboard.html', '.trio/dashboard.html.tmp')
+    $filterList = {
+        param([string[]]$Items)
+        return @($Items | Where-Object {
+            $norm = (($_.Trim() -replace '\\', '/') -replace '^\./', '').ToLowerInvariant()
+            $norm -notin $skip
+        })
+    }
     $list = @($Files | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-    if ($list.Count -gt 0) { return $list }
+    if ($list.Count -gt 0) { return (& $filterList $list) }
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return @() }
     $lines = @(& git status --porcelain -uall 2>$null)
     if ($LASTEXITCODE -ne 0) { return @() }
-    return @($lines | Where-Object { $_ -and $_.Substring(0, 2) -notmatch 'D' } |
+    $gitFiles = @($lines | Where-Object { $_ -and $_.Substring(0, 2) -notmatch 'D' } |
         ForEach-Object { $_.Substring(3).Trim('"') -replace '^.* -> ', '' })
+    return (& $filterList $gitFiles)
 }
 
 function ConvertTo-PlainText([string]$Value) {
@@ -517,12 +556,13 @@ function Get-DeckStrings($Node) {
     return $found
 }
 
-function Invoke-Check {
+function Invoke-Check([string[]]$FileList = $null) {
     # Free, script-only checks. Returns report lines; sets $script:CheckFailed.
     $script:CheckFailed = $false
     $report = [System.Collections.Generic.List[string]]::new()
     $fail = { param($msg) $report.Add("FAIL $msg"); $script:CheckFailed = $true }
-    $files = @(Get-CheckFiles | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+    $sourceFiles = if ($null -ne $FileList) { $FileList } else { @(Get-CheckFiles) }
+    $files = @($sourceFiles | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
     if ($files.Count -eq 0) { $report.Add('WARN no files to check (pass -Files, or run inside a git repo with changes)') }
     $brief = $null
     if ($TextFrom) {
@@ -584,6 +624,1434 @@ Facts: use only the facts and the exact text given in this brief. If a fact, nam
 Honesty: you may run commands to test your work. End your reply with three lists: "Changed" (file: one line per change), "Not done" (anything from the brief you skipped or could not finish), and "Tested" (each command you ran and its real result; write "nothing" if you ran none).
 '@
 
+$script:Run = $null
+$script:RunClosed = $false
+$script:RunStartedAt = $null
+
+function Assert-SafeOutPath([string]$OutValue) {
+    if ([string]::IsNullOrWhiteSpace($OutValue)) { return }
+    $resolved = Resolve-FullPath $OutValue
+    $trioDir = Resolve-FullPath '.trio'
+    $blocked = @(
+        (Join-Path $trioDir 'runs.jsonl'),
+        (Join-Path $trioDir 'dashboard.html'),
+        (Join-Path $trioDir 'dashboard.html.tmp')
+    )
+    foreach ($b in $blocked) {
+        if ($resolved.Equals($b, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw '-Out cannot be .trio/runs.jsonl or .trio/dashboard.html.'
+        }
+    }
+}
+
+function Clear-ControlChars([string]$Text) {
+    if ([string]::IsNullOrEmpty($Text)) { return '' }
+    return ($Text -replace '\p{Cc}', ' ')
+}
+
+function Format-ShortText([string]$Text, [int]$MaxLen) {
+    if ([string]::IsNullOrEmpty($Text)) { return '' }
+    $clean = (Clear-ControlChars $Text).Trim()
+    if ($clean.Length -le $MaxLen) { return $clean }
+    if ($MaxLen -le 3) { return $clean.Substring(0, $MaxLen) }
+    return ($clean.Substring(0, $MaxLen - 3) + '...')
+}
+
+function Get-RunLogPath {
+    return (Join-Path (Resolve-FullPath '.trio') 'runs.jsonl')
+}
+
+function New-RunId {
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $hex = '{0:x4}' -f (Get-Random -Minimum 0 -Maximum 65536)
+    return "$stamp-$hex"
+}
+
+function ConvertTo-DateTimeOffset($Value) {
+    if ($null -eq $Value) { return $null }
+    if ($Value -is [datetimeoffset]) { return $Value }
+    if ($Value -is [datetime]) { return [datetimeoffset]$Value }
+    $s = [string]$Value
+    if ([string]::IsNullOrWhiteSpace($s)) { return $null }
+    $dto = [datetimeoffset]::MinValue
+    if ([datetimeoffset]::TryParse($s, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind, [ref]$dto)) {
+        return $dto
+    }
+    return $null
+}
+
+function ConvertTo-RunRecord($Raw) {
+    if ($null -eq $Raw) { return $null }
+    $getProp = {
+        param([string]$PropName)
+        if ($Raw -is [System.Collections.IDictionary]) {
+            if ($Raw.Contains($PropName)) { return $Raw[$PropName] }
+            return $null
+        }
+        $p = $Raw.PSObject.Properties[$PropName]
+        if ($null -ne $p) { return $p.Value }
+        return $null
+    }
+    $idVal = & $getProp 'id'
+    if ([string]::IsNullOrWhiteSpace([string]$idVal)) { return $null }
+
+    $startedRaw = & $getProp 'started'
+    $startedDto = ConvertTo-DateTimeOffset $startedRaw
+    $startedStr = if ($null -ne $startedDto) { $startedDto.ToString('o') } elseif ($null -ne $startedRaw) { [string]$startedRaw } else { '' }
+
+    $endedRaw = & $getProp 'ended'
+    $endedDto = ConvertTo-DateTimeOffset $endedRaw
+    $endedStr = if ($null -ne $endedDto) { $endedDto.ToString('o') } elseif ($null -ne $endedRaw -and -not [string]::IsNullOrWhiteSpace([string]$endedRaw)) { [string]$endedRaw } else { $null }
+
+    $durRaw = & $getProp 'durationSec'
+    $durVal = if ($null -ne $durRaw -and '' -ne "$durRaw") { [double]$durRaw } else { $null }
+
+    $exitRaw = & $getProp 'exitCode'
+    $exitVal = if ($null -ne $exitRaw -and '' -ne "$exitRaw") { [int]$exitRaw } else { $null }
+
+    $pidRaw = & $getProp 'pid'
+    $pidVal = if ($null -ne $pidRaw -and '' -ne "$pidRaw") { [int]$pidRaw } else { $null }
+
+    $deniedRaw = & $getProp 'denied_actions'
+    $deniedVal = if ($null -ne $deniedRaw -and '' -ne "$deniedRaw") { [int]$deniedRaw } else { $null }
+
+    $toStrOrEmpty = { param($v) if ($null -eq $v) { '' } else { [string]$v } }
+    $toStrOrNull = { param($v) if ($null -eq $v -or [string]::IsNullOrEmpty([string]$v)) { $null } else { [string]$v } }
+
+    return [ordered]@{
+        id              = [string]$idVal
+        status          = & $toStrOrEmpty (& $getProp 'status')
+        tool            = & $toStrOrEmpty (& $getProp 'tool')
+        job             = & $toStrOrEmpty (& $getProp 'job')
+        model           = & $toStrOrEmpty (& $getProp 'model')
+        effort          = & $toStrOrEmpty (& $getProp 'effort')
+        subject         = & $toStrOrEmpty (& $getProp 'subject')
+        cwd             = & $toStrOrEmpty (& $getProp 'cwd')
+        started         = $startedStr
+        ended           = $endedStr
+        durationSec     = $durVal
+        exitCode        = $exitVal
+        outputFile      = & $toStrOrNull (& $getProp 'outputFile')
+        pid             = $pidVal
+        denied_actions  = $deniedVal
+        conversation_id = & $toStrOrNull (& $getProp 'conversation_id')
+        note            = & $toStrOrNull (& $getProp 'note')
+        evidence        = & $toStrOrNull (& $getProp 'evidence')
+    }
+}
+
+function Write-RunLine($Record) {
+    try {
+        $path = Prepare-OutFile '.trio/runs.jsonl'
+        $json = $Record | ConvertTo-Json -Compress -Depth 5
+        $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes("$json`n")
+        for ($attempt = 0; $attempt -lt 20; $attempt++) {
+            $fs = $null
+            try {
+                $fs = [System.IO.File]::Open($path, [System.IO.FileMode]::Append, [System.IO.FileAccess]::Write, [System.IO.FileShare]::Read)
+                $fs.Write($bytes, 0, $bytes.Length)
+                return $true
+            } catch [System.IO.IOException] {
+                if ($attempt -eq 19) { throw }
+                Start-Sleep -Milliseconds 50
+            } finally {
+                if ($null -ne $fs) { $fs.Dispose() }
+            }
+        }
+        return $false
+    } catch {
+        $msg = ($_.Exception.Message -replace '[\r\n]+', ' ').Trim()
+        Write-Warning "Could not write the run log: $msg"
+        return $false
+    }
+}
+
+function Start-Run([string]$RunTool, [string]$RunJob, [string]$RunModel, [string]$RunEffort, [string]$Subject, [string]$OutputFile) {
+    $now = Get-Date
+    $script:RunStartedAt = $now
+    $outVal = if ([string]::IsNullOrWhiteSpace($OutputFile)) { $null } else { $OutputFile }
+    $script:Run = [ordered]@{
+        id              = New-RunId
+        status          = 'running'
+        tool            = $RunTool
+        job             = $RunJob
+        model           = if ($null -eq $RunModel) { '' } else { $RunModel }
+        effort          = if ($null -eq $RunEffort) { '' } else { $RunEffort }
+        subject         = Format-ShortText $Subject 160
+        cwd             = (Get-Location).ProviderPath
+        started         = $now.ToString('o')
+        ended           = $null
+        durationSec     = $null
+        exitCode        = $null
+        outputFile      = $outVal
+        pid             = $PID
+        denied_actions  = $null
+        conversation_id = $null
+        note            = $null
+        evidence        = $null
+    }
+    $script:RunClosed = $false
+    $null = Write-RunLine $script:Run
+}
+
+function Complete-Run([string]$RunStatus, [int]$Code, [string]$RunNote) {
+    if ($null -eq $script:Run -or $script:RunClosed) { return }
+    $endTime = Get-Date
+    $startTime = if ($null -ne $script:RunStartedAt) { $script:RunStartedAt } else {
+        $dto = ConvertTo-DateTimeOffset $script:Run.started
+        if ($null -ne $dto) { $dto.LocalDateTime } else { $endTime }
+    }
+    $dur = [math]::Round(($endTime - $startTime).TotalSeconds, 1)
+    if ($dur -lt 0) { $dur = 0.0 }
+    $script:Run.status = $RunStatus
+    $script:Run.ended = $endTime.ToString('o')
+    $script:Run.durationSec = $dur
+    $script:Run.exitCode = $Code
+    if (-not [string]::IsNullOrWhiteSpace($RunNote)) {
+        $firstLine = ($RunNote -split '\r?\n')[0]
+        $script:Run.note = Format-ShortText $firstLine 200
+    }
+    $null = Write-RunLine $script:Run
+    $script:RunClosed = $true
+}
+
+function Exit-Job([int]$Code) {
+    Complete-Run $(if ($Code -eq 0) { 'done' } else { 'failed' }) $Code ''
+    exit $Code
+}
+
+function Resolve-LogTarget {
+    $currentDir = [System.IO.Path]::GetFullPath((Get-Location).ProviderPath)
+    $currentLog = Join-Path (Join-Path $currentDir '.trio') 'runs.jsonl'
+    if (Test-Path -LiteralPath $currentLog -PathType Leaf) {
+        return [PSCustomObject]@{
+            Folder     = $currentDir
+            LogPath    = $currentLog
+            TrioDir    = Join-Path $currentDir '.trio'
+            IsFallback = $false
+            CurrentDir = $currentDir
+        }
+    }
+    $repoDir = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+    $repoLog = Join-Path (Join-Path $repoDir '.trio') 'runs.jsonl'
+    $isFallback = -not $currentDir.Equals($repoDir, [System.StringComparison]::OrdinalIgnoreCase)
+    return [PSCustomObject]@{
+        Folder     = $repoDir
+        LogPath    = $repoLog
+        TrioDir    = Join-Path $repoDir '.trio'
+        IsFallback = $isFallback
+        CurrentDir = $currentDir
+    }
+}
+
+function Read-RawRunsById([string]$LogPath = '') {
+    $byId = @{}
+    $path = if ([string]::IsNullOrWhiteSpace($LogPath)) { Get-RunLogPath } else { $LogPath }
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $byId }
+    $fs = $null
+    $sr = $null
+    try {
+        $fs = [System.IO.File]::Open($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        $sr = [System.IO.StreamReader]::new($fs, [System.Text.UTF8Encoding]::new($false))
+        while (-not $sr.EndOfStream) {
+            $line = $sr.ReadLine()
+            if ([string]::IsNullOrWhiteSpace($line)) { continue }
+            try {
+                $parsed = $line | ConvertFrom-Json -ErrorAction Stop
+                $rec = ConvertTo-RunRecord $parsed
+                if ($null -ne $rec) {
+                    $byId[$rec.id] = $rec
+                }
+            } catch {
+                # Skip unparsable lines silently.
+            }
+        }
+    } finally {
+        if ($null -ne $sr) { $sr.Dispose() }
+        if ($null -ne $fs) { $fs.Dispose() }
+    }
+    return $byId
+}
+
+function Get-Runs([string]$LogPath = '') {
+    $byId = Read-RawRunsById $LogPath
+    if ($byId.Count -eq 0) { return @() }
+    $sorted = @($byId.Values | Sort-Object -Descending -Property {
+        $dto = ConvertTo-DateTimeOffset $_.started
+        if ($null -ne $dto) { $dto.UtcTicks } else { [long]0 }
+    })
+    foreach ($run in $sorted) {
+        if ($run.status -eq 'running' -and $null -ne $run.pid) {
+            $proc = Get-Process -Id ([int]$run.pid) -ErrorAction SilentlyContinue
+            $isInterrupted = $false
+            if ($null -eq $proc) {
+                $isInterrupted = $true
+            } else {
+                try {
+                    $procStart = [datetimeoffset]$proc.StartTime
+                    $runStart = ConvertTo-DateTimeOffset $run.started
+                    if ($null -ne $runStart -and ($procStart - $runStart).TotalSeconds -gt 5) {
+                        $isInterrupted = $true
+                    }
+                } catch {
+                    # Keep running if process start time is inaccessible.
+                }
+            }
+            if ($isInterrupted) {
+                $run.status = 'interrupted'
+                $run.note = 'Process ended without finishing (killed or crashed).'
+            }
+        }
+    }
+    return $sorted
+}
+
+function Format-Duration([double]$Seconds) {
+    if ($Seconds -lt 0) { $Seconds = 0 }
+    if ($Seconds -lt 10) {
+        return [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, '{0:0.0}s', $Seconds)
+    }
+    $total = [int][math]::Round($Seconds)
+    if ($total -lt 60) { return "${total}s" }
+    if ($total -lt 3600) {
+        $m = [int][math]::Floor($total / 60)
+        $s = $total % 60
+        return ('{0}m {1:00}s' -f $m, $s)
+    }
+    $h = [int][math]::Floor($total / 3600)
+    $remM = [int][math]::Floor(($total % 3600) / 60)
+    return ('{0}h {1:00}m' -f $h, $remM)
+}
+
+function Format-ReportPath([string]$FullPath, [string]$Cwd) {
+    if ([string]::IsNullOrWhiteSpace($FullPath)) { return '-' }
+    try {
+        $normFull = [System.IO.Path]::GetFullPath($FullPath)
+        $normCwd = [System.IO.Path]::GetFullPath($Cwd).TrimEnd('\', '/')
+        $prefix = $normCwd + [System.IO.Path]::DirectorySeparatorChar
+        if ($normFull.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+            return ($normFull.Substring($prefix.Length) -replace '\\', '/')
+        }
+        return $normFull
+    } catch {
+        return $FullPath
+    }
+}
+
+function Format-PlainTable([string[]]$Headers, $Rows) {
+    $widths = @{}
+    foreach ($h in $Headers) {
+        $max = $h.Length
+        foreach ($r in $Rows) {
+            $val = [string]$r[$h]
+            if ($val.Length -gt $max) { $max = $val.Length }
+        }
+        $widths[$h] = $max
+    }
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $lines.Add((($Headers | ForEach-Object { $_.PadRight($widths[$_]) }) -join '  ').TrimEnd())
+    $lines.Add((($Headers | ForEach-Object { ('-' * $widths[$_]) }) -join '  ').TrimEnd())
+    foreach ($r in $Rows) {
+        $lines.Add((($Headers | ForEach-Object { ([string]$r[$_]).PadRight($widths[$_]) }) -join '  ').TrimEnd())
+    }
+    return $lines
+}
+
+function Write-StatusReport([int]$Limit) {
+    $target = Resolve-LogTarget
+    if ($target.IsFallback) {
+        Write-Output "Showing the log of $($target.Folder) (no log in $($target.CurrentDir))."
+    } else {
+        Write-Output "Showing the log of $($target.Folder)."
+    }
+    $runs = @(Get-Runs $target.LogPath)
+    if ($runs.Count -eq 0) {
+        Write-Output "No runs logged yet in $($target.LogPath)."
+        return
+    }
+    $now = [datetimeoffset](Get-Date)
+    $cwd = $target.Folder
+    $outLines = [System.Collections.Generic.List[string]]::new()
+
+    $running = @($runs | Where-Object { $_.status -eq 'running' })
+    if ($running.Count -eq 0) {
+        $outLines.Add('Nothing running.')
+        $outLines.Add('')
+    } else {
+        $outLines.Add('Running now')
+        $runRows = [System.Collections.Generic.List[hashtable]]::new()
+        foreach ($r in $running) {
+            $startDto = ConvertTo-DateTimeOffset $r.started
+            $startedStr = if ($null -ne $startDto) { $startDto.LocalDateTime.ToString('HH:mm', [System.Globalization.CultureInfo]::InvariantCulture) } else { '-' }
+            $elapsedStr = if ($null -ne $startDto) { Format-Duration ([math]::Max(0, ($now - $startDto).TotalSeconds)) } else { '-' }
+            $runRows.Add(@{
+                Started = $startedStr
+                Tool    = Clear-ControlChars ([string]$r.tool)
+                Job     = Clear-ControlChars ([string]$r.job)
+                Elapsed = $elapsedStr
+                Subject = Format-ShortText ([string]$r.subject) 40
+            })
+        }
+        foreach ($l in (Format-PlainTable @('Started', 'Tool', 'Job', 'Elapsed', 'Subject') $runRows)) {
+            $outLines.Add($l)
+        }
+        $outLines.Add('')
+    }
+
+    $countLimit = if ($Limit -lt 1) { 10 } else { $Limit }
+    $recent = @($runs | Select-Object -First $countLimit)
+    $outLines.Add("Last $countLimit runs")
+    $histRows = [System.Collections.Generic.List[hashtable]]::new()
+    foreach ($r in $recent) {
+        $startDto = ConvertTo-DateTimeOffset $r.started
+        $timeStr = if ($null -ne $startDto) { $startDto.LocalDateTime.ToString('MM-dd HH:mm', [System.Globalization.CultureInfo]::InvariantCulture) } else { '-' }
+        if ($r.status -eq 'running' -and $null -ne $startDto) {
+            $durStr = Format-Duration ([math]::Max(0, ($now - $startDto).TotalSeconds))
+        } elseif ($null -ne $r.durationSec) {
+            $durStr = Format-Duration ([double]$r.durationSec)
+        } else {
+            $durStr = '-'
+        }
+        $repPath = if ($r.outputFile) { [string]$r.outputFile } elseif ($r.evidence) { [string]$r.evidence } else { '' }
+        $repShown = if ($repPath -and (Test-Path -LiteralPath $repPath -PathType Leaf)) { Format-ReportPath $repPath $cwd } else { '-' }
+        $histRows.Add(@{
+            Time     = $timeStr
+            Tool     = Clear-ControlChars ([string]$r.tool)
+            Job      = Clear-ControlChars ([string]$r.job)
+            Duration = $durStr
+            Result   = Clear-ControlChars ([string]$r.status)
+            Report   = Clear-ControlChars $repShown
+        })
+    }
+    foreach ($l in (Format-PlainTable @('Time', 'Tool', 'Job', 'Duration', 'Result', 'Report') $histRows)) {
+        $outLines.Add($l)
+    }
+    Write-Output ($outLines -join [Environment]::NewLine)
+}
+
+function Write-Dashboard($Target = $null) {
+    if ($null -eq $Target) { $Target = Resolve-LogTarget }
+    $allRuns = @(Get-Runs $Target.LogPath)
+    $now = Get-Date
+    $nowOffset = [datetimeoffset]$now
+    $todayDate = $now.Date
+
+    $today = [ordered]@{
+        'agy'       = [ordered]@{ runs = 0; seconds = 0.0; baseSeconds = 0.0 }
+        'codex'     = [ordered]@{ runs = 0; seconds = 0.0; baseSeconds = 0.0 }
+        'claude'    = [ordered]@{ runs = 0; seconds = 0.0; baseSeconds = 0.0 }
+        'agy-swarm' = [ordered]@{ runs = 0; seconds = 0.0; baseSeconds = 0.0 }
+        'script'    = [ordered]@{ runs = 0; seconds = 0.0; baseSeconds = 0.0 }
+    }
+    foreach ($r in $allRuns) {
+        $startDto = ConvertTo-DateTimeOffset $r.started
+        if ($null -eq $startDto -or $startDto.LocalDateTime.Date -ne $todayDate) { continue }
+        $tKey = [string]$r.tool
+        if (-not $today.Contains($tKey)) { continue }
+        $today[$tKey].runs = [int]$today[$tKey].runs + 1
+        if ($r.status -ne 'running' -and $null -ne $r.durationSec) {
+            $today[$tKey].baseSeconds = [double]$today[$tKey].baseSeconds + [double]$r.durationSec
+            $today[$tKey].seconds = [double]$today[$tKey].seconds + [double]$r.durationSec
+        } elseif ($r.status -eq 'running') {
+            $today[$tKey].seconds = [double]$today[$tKey].seconds + [math]::Max(0, ($nowOffset - $startDto).TotalSeconds)
+        }
+    }
+    foreach ($k in @($today.Keys)) {
+        $today[$k].seconds = [math]::Round([double]$today[$k].seconds, 1)
+        $today[$k].baseSeconds = [math]::Round([double]$today[$k].baseSeconds, 1)
+    }
+
+    $topRuns = [object[]]@($allRuns | Select-Object -First 50 | ForEach-Object {
+        $item = [ordered]@{}
+        foreach ($key in $_.Keys) { $item[$key] = $_[$key] }
+        $item['outputExists'] = [bool]($_.outputFile -and (Test-Path -LiteralPath ([string]$_.outputFile) -PathType Leaf))
+        $item['evidenceExists'] = [bool]($_.evidence -and (Test-Path -LiteralPath ([string]$_.evidence) -PathType Leaf))
+        $item
+    })
+    $payload = [ordered]@{
+        generated = $now.ToString('o')
+        cwd       = $Target.Folder
+        today     = $today
+        runs      = $topRuns
+    }
+    $json = ($payload | ConvertTo-Json -Compress -Depth 6).Replace('<', '\u003c')
+
+    $template = @'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="5">
+<title>Trio</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #FFFFFF; --surface: #FAFAFA; --surface-2: #F3F3F3; --selected: #EBEBEB;
+  --line: #E4E4E4; --line-strong: #909090; --focus: #326E6E;
+  --text: #161616; --text-2: #484848; --text-3: #6A6A6A;
+  --action: #161616; --on-action: #FFFFFF;
+  --control: #EEEEEE; --control-hover: #E1E1E1; --control-pressed: #D4D4D4;
+  --lead: #326E6E; --lead-line: #86A2A2; --lead-ink: #326E6E; --lead-tint: #DEF6F5;
+  --danger-ink: #C31B1F; --warning-ink: #946300; --success-ink: #007433;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0A0A0A; --surface: #141414; --surface-2: #1E1E1E; --selected: #262626;
+    --line: #2E2E2E; --line-strong: #626262; --focus: #629796;
+    --text: #EBEBEB; --text-2: #B1B1B1; --text-3: #8D8D8D;
+    --action: #F2F2F2; --on-action: #111111;
+    --control: #292929; --control-hover: #353535; --control-pressed: #181818;
+    --lead: #396D6D; --lead-line: #89A2A1; --lead-ink: #629796; --lead-tint: #172A2A;
+    --danger-ink: #EC5D53; --warning-ink: #F0AC3F; --success-ink: #499F5F;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px;
+}
+.mono {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+a:hover {
+  color: var(--lead-ink);
+}
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.header-left {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cwd {
+  margin-top: 2px;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.updated {
+  color: var(--text-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.updated.stale {
+  color: var(--warning-ink);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 20px;
+  min-width: 0;
+}
+.card.working {
+  border-color: var(--lead-line);
+}
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.card-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.card-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+.card-state.working {
+  color: var(--lead-ink);
+}
+.state-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  flex-shrink: 0;
+}
+.card-state.working .state-dot {
+  background: var(--lead);
+}
+.card-line2 {
+  margin-top: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-line2.idle {
+  color: var(--text-2);
+}
+.card-line2.none {
+  color: var(--text-3);
+}
+.card-line3 {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.card-today {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.section-bar {
+  margin-top: 32px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  appearance: none;
+  border: none;
+  background: var(--control);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 10px;
+  min-height: 32px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.chip:hover {
+  background: var(--control-hover);
+}
+.chip:active {
+  background: var(--control-pressed);
+}
+.chip[aria-pressed="true"] {
+  background: var(--action);
+  color: var(--on-action);
+}
+.run-list {
+  border-top: 1px solid var(--line);
+}
+.run-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 120px 76px 136px 230px;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.col-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.time-date {
+  display: block;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.col-what {
+  min-width: 0;
+}
+.what-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.what-tool {
+  font-weight: 600;
+}
+.what-sub {
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.what-note {
+  color: var(--text-3);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.phone-meta {
+  display: none;
+}
+.col-model {
+  color: var(--text-3);
+  font-size: 13px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.col-dur {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.col-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  white-space: nowrap;
+}
+.res-done { color: var(--success-ink); }
+.res-failed { color: var(--danger-ink); }
+.res-interrupted { color: var(--warning-ink); }
+.res-running { color: var(--lead-ink); }
+.res-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.res-denied {
+  color: var(--danger-ink);
+  font-variant-numeric: tabular-nums;
+}
+.col-report {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.col-report.empty {
+  color: var(--text-3);
+}
+.report-missing {
+  color: var(--text-3);
+}
+.empty-msg {
+  margin: 0;
+  color: var(--text-2);
+}
+.empty-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--text-2);
+}
+@media (max-width: 899px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .page {
+    padding: 16px;
+  }
+  .chip {
+    min-height: 44px;
+    padding: 6px 12px;
+  }
+  .run-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .col-time, .col-model, .col-dur, .col-report {
+    display: none;
+  }
+  .col-what {
+    display: contents;
+  }
+  .what-title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .col-result {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .what-sub, .what-note {
+    grid-column: 1 / -1;
+  }
+  .phone-meta {
+    display: block;
+    grid-column: 1 / -1;
+    color: var(--text-3);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 559px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .card {
+    padding: 14px;
+  }
+  .card-top {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .card-name {
+    font-size: 14px;
+  }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="header">
+    <div class="header-left">
+      <h1 class="title">Trio</h1>
+      <div class="cwd mono" id="cwd"></div>
+    </div>
+    <div class="updated" id="updated"></div>
+  </header>
+  <section class="cards" id="cards" aria-label="Tools"></section>
+  <div class="section-bar">
+    <h2 class="section-title">Recent runs</h2>
+    <div class="chips" id="chips" role="group" aria-label="Filter by tool"></div>
+  </div>
+  <section id="runs-container"></section>
+</main>
+<script type="application/json" id="trio-data">__TRIO_DATA__</script>
+<script>
+(function () {
+  var TOOL_CARDS = ['agy', 'codex', 'claude', 'agy-swarm'];
+  var FILTER_TOOLS = ['agy', 'codex', 'claude', 'agy-swarm', 'script'];
+  var TOOL_NAMES = {
+    'agy': 'agy',
+    'codex': 'Codex',
+    'claude': 'Claude',
+    'agy-swarm': 'Swarm',
+    'script': 'Script'
+  };
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  var rawEl = document.getElementById('trio-data');
+  var data = { generated: '', cwd: '', today: {}, runs: [] };
+  try {
+    data = JSON.parse(rawEl ? rawEl.textContent : '{}');
+  } catch (e) {
+    data = { generated: '', cwd: '', today: {}, runs: [] };
+  }
+  if (!Array.isArray(data.runs)) {
+    data.runs = [];
+  }
+
+  function pad2(n) {
+    return n < 10 ? '0' + n : String(n);
+  }
+
+  function formatTime(d) {
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  function formatTimeSec(d) {
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+
+  function formatShortDate(d) {
+    return MONTHS[d.getMonth()] + ' ' + d.getDate();
+  }
+
+  function isSameDay(a, b) {
+    return a.getFullYear() === b.getFullYear() &&
+      a.getMonth() === b.getMonth() &&
+      a.getDate() === b.getDate();
+  }
+
+  function formatDuration(sec) {
+    if (typeof sec !== 'number' || !isFinite(sec)) { return '-'; }
+    if (sec < 0) { sec = 0; }
+    if (sec < 10) { return sec.toFixed(1) + 's'; }
+    var total = Math.round(sec);
+    if (total < 60) { return total + 's'; }
+    if (total < 3600) {
+      var m = Math.floor(total / 60);
+      var s = total % 60;
+      return m + 'm ' + pad2(s) + 's';
+    }
+    var h = Math.floor(total / 3600);
+    var rm = Math.floor((total % 3600) / 60);
+    return h + 'h ' + pad2(rm) + 'm';
+  }
+
+  function formatTodayDuration(sec) {
+    if (typeof sec !== 'number' || !isFinite(sec) || sec < 0) { sec = 0; }
+    if (sec < 60) { return Math.round(sec) + 's'; }
+    return Math.round(sec / 60) + ' min';
+  }
+
+  function formatRelative(d, now) {
+    var diffSec = Math.floor((now.getTime() - d.getTime()) / 1000);
+    if (diffSec < 60) { return 'just now'; }
+    var mins = Math.floor(diffSec / 60);
+    if (mins < 60) { return mins + ' min ago'; }
+    var hrs = Math.floor(mins / 60);
+    if (hrs < 24) { return hrs + ' h ago'; }
+    return 'on ' + formatShortDate(d);
+  }
+
+  function toolLabel(key) {
+    return TOOL_NAMES[key] || key || '';
+  }
+
+  function fileNameOnly(fullPath) {
+    var normalized = String(fullPath || '').replace(/\\/g, '/');
+    var idx = normalized.lastIndexOf('/');
+    return idx >= 0 ? normalized.slice(idx + 1) : normalized;
+  }
+
+  function makeReportLink(fullPath) {
+    var a = document.createElement('a');
+    var normalized = String(fullPath).replace(/\\/g, '/');
+    var encoded = normalized.split('/').map(function (seg, idx) {
+      if (idx === 0 && /^[A-Za-z]:$/.test(seg)) { return seg; }
+      return encodeURIComponent(seg);
+    }).join('/');
+    var prefix = encoded.charAt(0) === '/' ? 'file://' : 'file:///';
+    a.setAttribute('href', prefix + encoded);
+    a.title = fullPath;
+    a.className = 'mono';
+    a.textContent = fileNameOnly(fullPath);
+    return a;
+  }
+
+  function makeResultIcon(status) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12');
+    svg.setAttribute('width', '12');
+    svg.setAttribute('height', '12');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'res-icon');
+
+    if (status === 'done') {
+      var p1 = document.createElementNS(ns, 'path');
+      p1.setAttribute('d', 'M2 6.5 L4.8 9.2 L10 3.2');
+      p1.setAttribute('fill', 'none');
+      p1.setAttribute('stroke', 'currentColor');
+      p1.setAttribute('stroke-width', '2');
+      p1.setAttribute('stroke-linecap', 'round');
+      p1.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(p1);
+    } else if (status === 'failed') {
+      var p2 = document.createElementNS(ns, 'path');
+      p2.setAttribute('d', 'M2.5 2.5 L9.5 9.5 M9.5 2.5 L2.5 9.5');
+      p2.setAttribute('fill', 'none');
+      p2.setAttribute('stroke', 'currentColor');
+      p2.setAttribute('stroke-width', '2');
+      p2.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(p2);
+    } else if (status === 'interrupted') {
+      var p3 = document.createElementNS(ns, 'path');
+      p3.setAttribute('d', 'M6 2 V6.8');
+      p3.setAttribute('fill', 'none');
+      p3.setAttribute('stroke', 'currentColor');
+      p3.setAttribute('stroke-width', '2');
+      p3.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(p3);
+      var c1 = document.createElementNS(ns, 'circle');
+      c1.setAttribute('cx', '6');
+      c1.setAttribute('cy', '9.6');
+      c1.setAttribute('r', '1.1');
+      c1.setAttribute('fill', 'currentColor');
+      svg.appendChild(c1);
+    } else {
+      var c2 = document.createElementNS(ns, 'circle');
+      c2.setAttribute('cx', '6');
+      c2.setAttribute('cy', '6');
+      c2.setAttribute('r', '3.5');
+      c2.setAttribute('fill', 'currentColor');
+      svg.appendChild(c2);
+    }
+    return svg;
+  }
+
+  function renderHeader() {
+    var cwdEl = document.getElementById('cwd');
+    cwdEl.textContent = data.cwd || '';
+    cwdEl.title = data.cwd || '';
+
+    var updEl = document.getElementById('updated');
+    var genDate = data.generated ? new Date(data.generated) : null;
+    if (genDate && !isNaN(genDate.getTime())) {
+      var tStr = formatTimeSec(genDate);
+      var ageMs = Date.now() - genDate.getTime();
+      if (ageMs > 15000) {
+        updEl.className = 'updated stale';
+        updEl.textContent = 'Not updating since ' + tStr + '. Run: pwsh scripts/trio.ps1 dashboard -Watch';
+      } else {
+        updEl.className = 'updated';
+        updEl.textContent = 'Updated ' + tStr;
+      }
+    } else {
+      updEl.textContent = '';
+    }
+  }
+
+  function renderCards() {
+    var container = document.getElementById('cards');
+    container.textContent = '';
+    var now = new Date();
+    var hasAnyRuns = data.runs.length > 0;
+
+    TOOL_CARDS.forEach(function (toolKey) {
+      var toolRuns = data.runs.filter(function (r) { return r.tool === toolKey; });
+      var activeRuns = toolRuns.filter(function (r) { return r.status === 'running'; });
+      var isWorking = activeRuns.length > 0;
+
+      var card = document.createElement('article');
+      card.className = isWorking ? 'card working' : 'card';
+
+      var top = document.createElement('div');
+      top.className = 'card-top';
+
+      var nameEl = document.createElement('div');
+      nameEl.className = 'card-name';
+      nameEl.textContent = toolLabel(toolKey);
+
+      var stateEl = document.createElement('div');
+      stateEl.className = isWorking ? 'card-state working' : 'card-state';
+      var dot = document.createElement('span');
+      dot.className = 'state-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      var stateWord = document.createElement('span');
+      stateWord.textContent = isWorking ? 'Working' : 'Idle';
+      stateEl.appendChild(dot);
+      stateEl.appendChild(stateWord);
+
+      top.appendChild(nameEl);
+      top.appendChild(stateEl);
+      card.appendChild(top);
+
+      if (isWorking) {
+        var cur = activeRuns[0];
+        var l2 = document.createElement('div');
+        l2.className = 'card-line2';
+        var subText = cur.subject || '';
+        l2.textContent = subText ? (cur.job + ' \u00b7 ' + subText) : (cur.job || '');
+        if (subText) { l2.title = subText; }
+        card.appendChild(l2);
+
+        var l3 = document.createElement('div');
+        l3.className = 'card-line3';
+        l3.appendChild(document.createTextNode('Running for '));
+        var durSpan = document.createElement('span');
+        var startDate = cur.started ? new Date(cur.started) : null;
+        if (startDate && !isNaN(startDate.getTime())) {
+          durSpan.setAttribute('data-live-started', cur.started);
+          durSpan.textContent = formatDuration((now.getTime() - startDate.getTime()) / 1000);
+        } else {
+          durSpan.textContent = '-';
+        }
+        l3.appendChild(durSpan);
+        if (activeRuns.length > 1) {
+          l3.appendChild(document.createTextNode(' \u00b7 ' + activeRuns.length + ' running'));
+        }
+        card.appendChild(l3);
+      } else {
+        var lastRun = toolRuns.length > 0 ? toolRuns[0] : null;
+        var l2Idle = document.createElement('div');
+        if (lastRun) {
+          l2Idle.className = 'card-line2 idle';
+          var refIso = lastRun.ended || lastRun.started;
+          var refDate = refIso ? new Date(refIso) : null;
+          var rel = (refDate && !isNaN(refDate.getTime())) ? formatRelative(refDate, now) : '';
+          l2Idle.textContent = 'Last: ' + (lastRun.job || '') + (rel ? ', ' + rel : '');
+        } else {
+          l2Idle.className = 'card-line2 none';
+          l2Idle.textContent = 'No runs yet';
+        }
+        card.appendChild(l2Idle);
+      }
+
+      if (hasAnyRuns) {
+        var todayEl = document.createElement('div');
+        todayEl.className = 'card-today';
+        var tStat = (data.today && data.today[toolKey]) ? data.today[toolKey] : { runs: 0, seconds: 0, baseSeconds: 0 };
+        var tCount = Number(tStat.runs) || 0;
+        if (tCount > 0) {
+          var runWord = tCount === 1 ? 'run' : 'runs';
+          todayEl.appendChild(document.createTextNode('Today: ' + tCount + ' ' + runWord + ' \u00b7 '));
+          var tDurSpan = document.createElement('span');
+          tDurSpan.setAttribute('data-today-tool', toolKey);
+          tDurSpan.textContent = formatTodayDuration(computeTodaySeconds(toolKey, now));
+          todayEl.appendChild(tDurSpan);
+        } else {
+          todayEl.textContent = 'Today: no runs';
+        }
+        card.appendChild(todayEl);
+      }
+
+      container.appendChild(card);
+    });
+  }
+
+  function getActiveFilter() {
+    var h = (location.hash || '').replace(/^#/, '').trim().toLowerCase();
+    if (FILTER_TOOLS.indexOf(h) >= 0) { return h; }
+    return '';
+  }
+
+  function setActiveFilter(toolKey) {
+    if (toolKey) {
+      location.hash = '#' + toolKey;
+    } else if (location.hash) {
+      location.hash = '';
+    }
+    renderRecent();
+  }
+
+  function renderRecent() {
+    var chipsEl = document.getElementById('chips');
+    var listHost = document.getElementById('runs-container');
+    chipsEl.textContent = '';
+    listHost.textContent = '';
+
+    if (data.runs.length === 0) {
+      var emptyP = document.createElement('p');
+      emptyP.className = 'empty-msg';
+      emptyP.textContent = 'No runs logged yet. Runs appear here when you use scripts/trio.ps1.';
+      listHost.appendChild(emptyP);
+      return;
+    }
+
+    var active = getActiveFilter();
+    var counts = {};
+    FILTER_TOOLS.forEach(function (t) { counts[t] = 0; });
+    data.runs.forEach(function (r) {
+      if (counts.hasOwnProperty(r.tool)) { counts[r.tool]++; }
+    });
+
+    function addChip(key, label) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.setAttribute('aria-pressed', active === key ? 'true' : 'false');
+      btn.textContent = label;
+      btn.addEventListener('click', function () {
+        setActiveFilter(key);
+      });
+      chipsEl.appendChild(btn);
+    }
+
+    addChip('', 'All ' + data.runs.length);
+    FILTER_TOOLS.forEach(function (t) {
+      if (counts[t] > 0) {
+        addChip(t, toolLabel(t) + ' ' + counts[t]);
+      }
+    });
+
+    var filtered = active ? data.runs.filter(function (r) { return r.tool === active; }) : data.runs;
+    if (filtered.length === 0) {
+      var wrap = document.createElement('div');
+      wrap.className = 'empty-filter';
+      var msg = document.createElement('span');
+      msg.textContent = 'No ' + toolLabel(active) + ' runs in the last 50.';
+      var showAll = document.createElement('button');
+      showAll.type = 'button';
+      showAll.className = 'chip';
+      showAll.textContent = 'Show all';
+      showAll.addEventListener('click', function () {
+        setActiveFilter('');
+      });
+      wrap.appendChild(msg);
+      wrap.appendChild(showAll);
+      listHost.appendChild(wrap);
+      return;
+    }
+
+    var now = new Date();
+    var list = document.createElement('div');
+    list.className = 'run-list';
+
+    filtered.forEach(function (r) {
+      var row = document.createElement('div');
+      row.className = 'run-row';
+
+      var startDate = r.started ? new Date(r.started) : null;
+      var validStart = startDate && !isNaN(startDate.getTime());
+      var sameDay = validStart ? isSameDay(startDate, now) : true;
+      var timeText = validStart ? formatTime(startDate) : '-';
+
+      var colTime = document.createElement('div');
+      colTime.className = 'col-time';
+      colTime.textContent = timeText;
+      if (validStart && !sameDay) {
+        var dateSpan = document.createElement('span');
+        dateSpan.className = 'time-date';
+        dateSpan.textContent = formatShortDate(startDate);
+        colTime.appendChild(dateSpan);
+      }
+      row.appendChild(colTime);
+
+      var colWhat = document.createElement('div');
+      colWhat.className = 'col-what';
+
+      var titleDiv = document.createElement('div');
+      titleDiv.className = 'what-title';
+      var toolSpan = document.createElement('span');
+      toolSpan.className = 'what-tool';
+      toolSpan.textContent = toolLabel(r.tool);
+      titleDiv.appendChild(toolSpan);
+      if (r.job) {
+        titleDiv.appendChild(document.createTextNode(' ' + r.job));
+      }
+      colWhat.appendChild(titleDiv);
+
+      if (r.subject) {
+        var subDiv = document.createElement('div');
+        subDiv.className = 'what-sub';
+        subDiv.textContent = r.subject;
+        subDiv.title = r.subject;
+        colWhat.appendChild(subDiv);
+      }
+
+      if (r.note && r.note !== r.subject) {
+        var noteDiv = document.createElement('div');
+        noteDiv.className = 'what-note';
+        noteDiv.textContent = r.note;
+        colWhat.appendChild(noteDiv);
+      }
+
+      var durText = '-';
+      var hasDur = false;
+      var isLive = r.status === 'running' && validStart;
+      if (isLive) {
+        durText = formatDuration((now.getTime() - startDate.getTime()) / 1000);
+        hasDur = true;
+      } else if (typeof r.durationSec === 'number') {
+        durText = formatDuration(r.durationSec);
+        hasDur = true;
+      }
+
+      var reportPath = '';
+      var reportExists = false;
+      if (r.outputFile) {
+        reportPath = r.outputFile;
+        reportExists = Boolean(r.outputExists);
+      } else if (r.evidence) {
+        reportPath = r.evidence;
+        reportExists = Boolean(r.evidenceExists);
+      }
+
+      function makeReportNode(fullPath, exists) {
+        if (exists) { return makeReportLink(fullPath); }
+        var span = document.createElement('span');
+        span.className = 'mono report-missing';
+        span.title = 'Not written: ' + fullPath;
+        span.textContent = fileNameOnly(fullPath);
+        return span;
+      }
+
+      var phoneMeta = document.createElement('div');
+      phoneMeta.className = 'phone-meta';
+      var phoneTime = (validStart && !sameDay) ? (formatShortDate(startDate) + ' ' + timeText) : timeText;
+      phoneMeta.appendChild(document.createTextNode(phoneTime));
+      if (hasDur) {
+        phoneMeta.appendChild(document.createTextNode(' \u00b7 '));
+        var phoneDur = document.createElement('span');
+        if (isLive) { phoneDur.setAttribute('data-live-started', r.started); }
+        phoneDur.textContent = durText;
+        phoneMeta.appendChild(phoneDur);
+      }
+      if (reportPath) {
+        phoneMeta.appendChild(document.createTextNode(' \u00b7 '));
+        phoneMeta.appendChild(makeReportNode(reportPath, reportExists));
+      }
+      colWhat.appendChild(phoneMeta);
+      row.appendChild(colWhat);
+
+      var colModel = document.createElement('div');
+      colModel.className = 'col-model';
+      var modelParts = [];
+      if (r.model) { modelParts.push(r.model); }
+      if (r.effort) { modelParts.push(r.effort); }
+      var modelText = modelParts.length > 0 ? modelParts.join(' \u00b7 ') : '-';
+      colModel.textContent = modelText;
+      if (modelParts.length > 0) { colModel.title = modelText; }
+      row.appendChild(colModel);
+
+      var colDur = document.createElement('div');
+      colDur.className = 'col-dur';
+      if (isLive) { colDur.setAttribute('data-live-started', r.started); }
+      colDur.textContent = durText;
+      row.appendChild(colDur);
+
+      var colRes = document.createElement('div');
+      var st = r.status || 'done';
+      var resClass = st === 'done' ? 'res-done' :
+        st === 'failed' ? 'res-failed' :
+        st === 'interrupted' ? 'res-interrupted' : 'res-running';
+      var resWord = st === 'done' ? 'Done' :
+        st === 'failed' ? 'Failed' :
+        st === 'interrupted' ? 'Interrupted' : 'Running';
+      colRes.className = 'col-result ' + resClass;
+      colRes.appendChild(makeResultIcon(st));
+      var wordSpan = document.createElement('span');
+      wordSpan.textContent = resWord;
+      colRes.appendChild(wordSpan);
+      if (r.tool === 'agy' && r.job === 'build' && typeof r.denied_actions === 'number' && r.denied_actions > 0) {
+        var denSpan = document.createElement('span');
+        denSpan.className = 'res-denied';
+        denSpan.textContent = '\u00b7 ' + r.denied_actions + ' denied';
+        colRes.appendChild(denSpan);
+      }
+      row.appendChild(colRes);
+
+      var colRep = document.createElement('div');
+      if (reportPath) {
+        colRep.className = 'col-report';
+        colRep.appendChild(makeReportNode(reportPath, reportExists));
+      } else {
+        colRep.className = 'col-report empty';
+        colRep.textContent = '-';
+      }
+      row.appendChild(colRep);
+
+      list.appendChild(row);
+    });
+
+    listHost.appendChild(list);
+  }
+
+  function computeTodaySeconds(toolKey, now) {
+    var tStat = (data.today && data.today[toolKey]) ? data.today[toolKey] : null;
+    var base = tStat && typeof tStat.baseSeconds === 'number' ? tStat.baseSeconds : (tStat ? (Number(tStat.seconds) || 0) : 0);
+    var total = base;
+    for (var i = 0; i < data.runs.length; i++) {
+      var r = data.runs[i];
+      if (r.tool !== toolKey || r.status !== 'running' || !r.started) { continue; }
+      var sd = new Date(r.started);
+      if (!isNaN(sd.getTime()) && isSameDay(sd, now)) {
+        var elapsed = (now.getTime() - sd.getTime()) / 1000;
+        if (elapsed > 0) { total += elapsed; }
+      }
+    }
+    return total;
+  }
+
+  function tickLive() {
+    var now = new Date();
+    var nowMs = now.getTime();
+    var nodes = document.querySelectorAll('[data-live-started]');
+    for (var i = 0; i < nodes.length; i++) {
+      var iso = nodes[i].getAttribute('data-live-started');
+      var d = new Date(iso);
+      if (!isNaN(d.getTime())) {
+        nodes[i].textContent = formatDuration((nowMs - d.getTime()) / 1000);
+      }
+    }
+    var todayNodes = document.querySelectorAll('[data-today-tool]');
+    for (var j = 0; j < todayNodes.length; j++) {
+      var tk = todayNodes[j].getAttribute('data-today-tool');
+      todayNodes[j].textContent = formatTodayDuration(computeTodaySeconds(tk, now));
+    }
+  }
+
+  renderHeader();
+  renderCards();
+  renderRecent();
+  window.addEventListener('hashchange', renderRecent);
+  window.setInterval(tickLive, 1000);
+})();
+</script>
+</body>
+</html>
+'@
+
+    $html = $template.Replace('__TRIO_DATA__', $json)
+    Ensure-Dir $Target.TrioDir
+    $dashPath = Join-Path $Target.TrioDir 'dashboard.html'
+    $tmpPath = "$dashPath.tmp"
+    [System.IO.File]::WriteAllText($tmpPath, $html, [System.Text.UTF8Encoding]::new($false))
+    $replaced = $false
+    $lastErr = ''
+    for ($attempt = 0; $attempt -lt 10; $attempt++) {
+        try {
+            Move-Item -LiteralPath $tmpPath -Destination $dashPath -Force -ErrorAction Stop
+            $replaced = $true
+            break
+        } catch {
+            $lastErr = ($_.Exception.Message -replace '[\r\n]+', ' ').Trim()
+            if (Test-Path -LiteralPath $dashPath -PathType Leaf) {
+                try {
+                    [System.IO.File]::Replace($tmpPath, $dashPath, $null)
+                    $replaced = $true
+                    break
+                } catch {
+                    $lastErr = ($_.Exception.Message -replace '[\r\n]+', ' ').Trim()
+                }
+            }
+            if ($attempt -lt 9) {
+                Start-Sleep -Milliseconds 100
+            }
+        }
+    }
+    if (-not $replaced) {
+        Write-Warning "Could not update the dashboard this time: $lastErr"
+    }
+    return $dashPath
+}
+
 try {
     switch ($Command.ToLowerInvariant()) {
         { $_ -in @('help', '-h', '--help', '') } {
@@ -591,9 +2059,9 @@ try {
             exit 0
         }
         'build' {
+            Assert-SafeOutPath $Out
             Test-ModelAge
             if (-not $Brief) { throw 'build requires -Brief <file>.' }
-            if (-not (Test-Path -LiteralPath $Brief)) { throw "Brief file not found: $Brief" }
             $buildJob = (Get-ModelConfig).Jobs['build']
             $buildTool = if ($buildJob -and $buildJob.tool) { ([string]$buildJob.tool).Trim().ToLowerInvariant() } else { '' }
             if ($buildTool -notin @('agy', 'codex')) {
@@ -603,20 +2071,28 @@ try {
                 if ($PSBoundParameters.ContainsKey('Conversation') -or $PSBoundParameters.ContainsKey('Model') -or $PSBoundParameters.ContainsKey('Effort')) {
                     throw 'With Codex as builder use -CodexModel / -CodexEffort; -Conversation is agy only.'
                 }
+                $outRel = if ($Out) { $Out } else { ".trio/build-$(Get-Date -Format 'yyyyMMdd-HHmmss').md" }
+                $outPath = Resolve-FullPath $outRel
+                $setting = Get-JobSetting 'build'
+                Start-Run 'codex' 'build' $setting.Model $setting.Effort $Brief $outPath
+                if (-not (Test-Path -LiteralPath $Brief)) { throw "Brief file not found: $Brief" }
                 $codex = Find-Codex
                 # Start with a word, so a brief opening with '-' or '---' is not read as a Codex option.
                 $briefText = "Brief:`n" + (Get-Content -LiteralPath $Brief -Raw -ErrorAction Stop).TrimEnd() + "`n`n$CodexBuildFooter"
-                $outRel = if ($Out) { $Out } else { ".trio/build-$(Get-Date -Format 'yyyyMMdd-HHmmss').md" }
                 $outPath = Prepare-OutFile $outRel
                 $cwd = (Get-Location).ProviderPath
                 Invoke-CodexRun $codex @('exec', '-s', 'workspace-write', '--skip-git-repo-check', '-C', $cwd, '-o', $outPath, $briefText) $outPath
             } else {
+                $outRel = if ($Out) { $Out } else { ".trio/build-$(Get-Date -Format 'yyyyMMdd-HHmmss').json" }
+                $outPath = Resolve-FullPath $outRel
+                $setting = Get-JobSetting 'build'
+                $useModel = $setting.Model
+                $useEffort = $setting.Effort
+                Start-Run 'agy' 'build' $useModel $useEffort $Brief $outPath
+                if (-not (Test-Path -LiteralPath $Brief)) { throw "Brief file not found: $Brief" }
                 $agy = Find-Agy
                 $briefText = (Get-Content -LiteralPath $Brief -Raw -ErrorAction Stop).TrimEnd() + "`n`n$AgyFooter"
-                $outRel = if ($Out) { $Out } else { ".trio/build-$(Get-Date -Format 'yyyyMMdd-HHmmss').json" }
                 $outPath = Prepare-OutFile $outRel
-                $useModel = if ($Model) { $Model } elseif ($buildJob -and $buildJob.model) { [string]$buildJob.model } else { '' }
-                $useEffort = if ($Effort) { $Effort } elseif ($buildJob -and $buildJob.effort) { [string]$buildJob.effort } else { '' }
                 $agyArgs = @('-p', $briefText, '--mode', 'accept-edits', '--output-format', 'json', '--print-timeout', '0')
                 if ($Conversation) { $agyArgs += @('--conversation', $Conversation) }
                 if ($useEffort) { $agyArgs += @('--effort', $useEffort) }
@@ -628,7 +2104,8 @@ try {
                     $parsed = $raw | ConvertFrom-Json -ErrorAction Stop
                 } catch {
                     Write-Warning "Could not parse agy JSON output ($outPath). Headless agy auto-denies shell commands; make sure the brief says 'use file tools only'."
-                    exit 1
+                    $script:Run.note = Format-ShortText "Could not parse agy JSON output ($outPath)." 200
+                    Exit-Job 1
                 }
                 $convId = if ($parsed.PSObject.Properties['conversation_id'] -and $parsed.conversation_id) {
                     [string]$parsed.conversation_id
@@ -660,25 +2137,35 @@ try {
                         else { $denied += ($item | ConvertTo-Json -Compress) }
                     }
                 }
+                $script:Run.conversation_id = $convId
+                $script:Run.denied_actions = $denied.Count
                 if ($status -ne 'SUCCESS' -or $denied.Count -gt 0 -or $code -ne 0) {
                     $deniedList = if ($denied.Count -gt 0) { $denied -join ', ' } else { 'none' }
                     $shownStatus = if ($status) { $status } else { 'missing' }
                     $hint = if ($denied.Count -gt 0) { " Headless agy auto-denies shell commands; the brief should say 'use file tools only'." } else { " See agy's error output above." }
                     Write-Warning "agy finished with status='$shownStatus' (exit $code), denied_actions=[$deniedList].$hint Raw JSON: $outPath"
                     if ($finalText) { Write-Output $finalText }
-                    exit 1
+                    $script:Run.note = Format-ShortText "agy finished with status='$shownStatus' (exit $code), denied_actions=[$deniedList]." 200
+                    Exit-Job 1
                 }
                 if ($finalText) { Write-Output $finalText }
             }
         }
         'review' {
+            Assert-SafeOutPath $Out
             Test-ModelAge
-            $codex = Find-Codex
-            $outPath = Prepare-OutFile $(if ($Out) { $Out } else { '.trio/codex-review.md' })
             $fileList = @($Files | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
             $hasFiles = $fileList.Count -gt 0
             $hasCriteria = -not [string]::IsNullOrWhiteSpace($Criteria)
-            if (-not $hasFiles -and -not $hasCriteria -and (Test-GitChanges)) {
+            $hasGitChanges = Test-GitChanges
+            $outRel = if ($Out) { $Out } else { '.trio/codex-review.md' }
+            $outPath = Resolve-FullPath $outRel
+            $subject = if ($hasFiles) { $fileList -join ', ' } elseif ($hasCriteria) { $Criteria.Trim() } else { 'uncommitted changes' }
+            $setting = Get-JobSetting 'review'
+            Start-Run 'codex' 'review' $setting.Model $setting.Effort $subject $outPath
+            $codex = Find-Codex
+            $outPath = Prepare-OutFile $outRel
+            if (-not $hasFiles -and -not $hasCriteria -and $hasGitChanges) {
                 Invoke-CodexRun $codex @('exec', 'review', '--uncommitted', '-o', $outPath) $outPath
             } else {
                 $cwd = (Get-Location).ProviderPath
@@ -693,10 +2180,15 @@ try {
             }
         }
         'fix' {
+            Assert-SafeOutPath $Out
             Test-ModelAge
             if (-not $Bug) { throw 'fix requires -Bug "<text>".' }
+            $outRel = if ($Out) { $Out } else { '.trio/codex-fix.md' }
+            $outPath = Resolve-FullPath $outRel
+            $setting = Get-JobSetting 'fix'
+            Start-Run 'codex' 'fix' $setting.Model $setting.Effort $Bug $outPath
             $codex = Find-Codex
-            $outPath = Prepare-OutFile $(if ($Out) { $Out } else { '.trio/codex-fix.md' })
+            $outPath = Prepare-OutFile $outRel
             $cwd = (Get-Location).ProviderPath
             $reproPart = if ($Repro) { " Repro: $Repro." } else { '' }
             $triedPart = if ($Tried) { " What was already tried: $Tried." } else { '' }
@@ -704,45 +2196,207 @@ try {
             Invoke-CodexRun $codex @('exec', '-s', 'workspace-write', '--skip-git-repo-check', '-C', $cwd, '-o', $outPath, $fixPrompt) $outPath
         }
         'image' {
+            Assert-SafeOutPath $Out
             Test-ModelAge
             if (-not $Prompt) { throw 'image requires -Prompt "<text>".' }
             if (-not $Name) { throw 'image requires -Name <file.png>.' }
+            $outRel = if ($Out) { $Out } else { '.trio/codex-img.md' }
+            $outPath = Resolve-FullPath $outRel
+            $setting = Get-JobSetting 'image'
+            Start-Run 'codex' 'image' $setting.Model $setting.Effort $Name $outPath
             $codex = Find-Codex
             $outDirPath = Resolve-FullPath $OutDir
             Ensure-Dir $outDirPath
-            $outPath = Prepare-OutFile $(if ($Out) { $Out } else { '.trio/codex-img.md' })
+            $outPath = Prepare-OutFile $outRel
             $imgPrompt = "Generate one image: $Prompt. $SafetyRule Save it in the current folder as $Name. Reply with the file path and pixel size."
             Invoke-CodexRun $codex @('exec', '-s', 'workspace-write', '--skip-git-repo-check', '--ephemeral', '-C', $outDirPath, '-o', $outPath, $imgPrompt) $outPath
         }
         'check' {
+            Assert-SafeOutPath $Out
             Test-ModelAge
-            $report = Invoke-Check
+            $checkFiles = @(Get-CheckFiles)
+            $fileList = @($Files | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            $subject = if ($fileList.Count -gt 0) { $fileList -join ', ' } else { 'changed files' }
+            $outPath = if ($Out) { Resolve-FullPath $Out } else { $null }
+            Start-Run 'script' 'check' '' '' $subject $outPath
+            $report = Invoke-Check $checkFiles
             $text = $report -join [Environment]::NewLine
             if ($Out) { Set-Content -LiteralPath (Prepare-OutFile $Out) -Value $text -Encoding utf8 }
             Write-Output $text
-            if ($script:CheckFailed) { exit 1 }
+            if ($script:CheckFailed) { Exit-Job 1 }
         }
         'test' {
+            Assert-SafeOutPath $Out
             Test-ModelAge
+            $checkFiles = @(Get-CheckFiles)
+            $fileList = @($Files | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            $subject = if ($fileList.Count -gt 0) { $fileList -join ', ' } else { 'changed files' }
+            $outRel = if ($Out) { $Out } else { '.trio/codex-test.md' }
+            $outPath = Resolve-FullPath $outRel
+            $setting = Get-JobSetting 'test'
+            Start-Run 'codex' 'test' $setting.Model $setting.Effort $subject $outPath
             # The free script check runs here, not inside Codex: Codex's sandbox cannot start pwsh.
             # If it fails, stop before spending any GPT tokens.
-            $report = Invoke-Check
+            $report = Invoke-Check $checkFiles
             $reportText = $report -join [Environment]::NewLine
             if ($script:CheckFailed) {
                 Write-Output $reportText
                 Write-Output 'Script check failed, so Codex was not run. Fix these first.'
-                exit 1
+                $script:Run.note = 'Script check failed, so Codex was not run.'
+                Exit-Job 1
             }
             $codex = Find-Codex
-            $outPath = Prepare-OutFile $(if ($Out) { $Out } else { '.trio/codex-test.md' })
+            $outPath = Prepare-OutFile $outRel
             $cwd = (Get-Location).ProviderPath
-            $checked = @(Get-CheckFiles) -join ', '
+            $checked = $checkFiles -join ', '
             # Headless Codex has no browser tool and cannot start pwsh, but it can run node.
             $urlPart = if ($Url) {
                 " Use node (node -e with fetch, writing nothing to disk) to confirm that $Url and every module, stylesheet, font, image and JSON file the changed files import or reference return HTTP 200."
             } else { '' }
             $testPrompt = "A script check of the changed files ($checked) already passed: JSON valid, JS syntax valid, no TODO markers, all text and links taken from the brief.$urlPart Then read the changed files and look for errors a browser would hit at runtime: wrong import or asset paths, undefined names, missing DOM elements, handlers that are never attached. Do not edit, create or delete any files. Reply in at most 15 lines: first line PASS or FAIL, then the findings, most severe first, each with file:line."
             Invoke-CodexRun $codex @('exec', '-s', 'read-only', '--skip-git-repo-check', '--ephemeral', '-C', $cwd, '-o', $outPath, $testPrompt) $outPath
+        }
+        'status' {
+            Write-StatusReport $Last
+        }
+        'dashboard' {
+            $target = Resolve-LogTarget
+            if ($target.IsFallback) {
+                Write-Output "Showing the log of $($target.Folder) (no log in $($target.CurrentDir))."
+            } else {
+                Write-Output "Showing the log of $($target.Folder)."
+            }
+            $dashPath = Write-Dashboard $target
+            $fileUrl = [System.Uri]::new($dashPath).AbsoluteUri
+            Write-Output "Dashboard: $dashPath"
+            Write-Output "Open in a browser: $fileUrl"
+            if ($Open) {
+                Start-Process -FilePath $dashPath
+            }
+            if ($Watch) {
+                Write-Output 'Updating every 5 seconds. Stop with Ctrl+C.'
+                while ($true) {
+                    Start-Sleep -Seconds 5
+                    try {
+                        $null = Write-Dashboard $target
+                    } catch {
+                        $msg = ($_.Exception.Message -replace '[\r\n]+', ' ').Trim()
+                        Write-Warning "Could not update the dashboard this time: $msg"
+                    }
+                }
+            }
+        }
+        'log' {
+            $hasState = -not [string]::IsNullOrWhiteSpace($State)
+            $effectiveState = if ($hasState) { $State.ToLowerInvariant() } else { 'done' }
+            if (-not [string]::IsNullOrWhiteSpace($Id)) {
+                $targetId = $Id.Trim()
+                $byId = Read-RawRunsById
+                if (-not $byId.ContainsKey($targetId)) {
+                    throw "No run with id $targetId in .trio/runs.jsonl."
+                }
+                $existing = $byId[$targetId]
+                $now = Get-Date
+                $startDto = ConvertTo-DateTimeOffset $existing.started
+                $wasRunning = ($existing.status -eq 'running')
+                if ($wasRunning) {
+                    $newStatus = $effectiveState
+                    $endedVal = if ($newStatus -eq 'running') { $null } else { $now.ToString('o') }
+                    $durVal = if ($newStatus -eq 'running') {
+                        $null
+                    } elseif ($null -ne $startDto) {
+                        [math]::Round([math]::Max(0, ([datetimeoffset]$now - $startDto).TotalSeconds), 1)
+                    } else {
+                        0.0
+                    }
+                    $exitVal = $existing.exitCode
+                } elseif ($hasState) {
+                    $newStatus = $effectiveState
+                    $endedVal = if ($newStatus -eq 'running') { $null } elseif ($existing.ended) { $existing.ended } else { $now.ToString('o') }
+                    $durVal = if ($newStatus -eq 'running') {
+                        $null
+                    } elseif ($null -ne $existing.durationSec) {
+                        $existing.durationSec
+                    } elseif ($null -ne $startDto) {
+                        [math]::Round([math]::Max(0, ([datetimeoffset]$now - $startDto).TotalSeconds), 1)
+                    } else {
+                        0.0
+                    }
+                    $exitVal = $existing.exitCode
+                } else {
+                    $newStatus = $existing.status
+                    $endedVal = $existing.ended
+                    $durVal = $existing.durationSec
+                    $exitVal = $existing.exitCode
+                }
+                $cleanNote = if (-not [string]::IsNullOrWhiteSpace($Note)) { (Clear-ControlChars $Note).Trim() } else { '' }
+                $noteVal = if ($cleanNote) { Format-ShortText $cleanNote 200 } else { $existing.note }
+                $evVal = if (-not [string]::IsNullOrWhiteSpace($Evidence)) { Resolve-FullPath $Evidence } else { $existing.evidence }
+                $updated = [ordered]@{
+                    id              = $existing.id
+                    status          = $newStatus
+                    tool            = $existing.tool
+                    job             = $existing.job
+                    model           = $existing.model
+                    effort          = $existing.effort
+                    subject         = $existing.subject
+                    cwd             = $existing.cwd
+                    started         = $existing.started
+                    ended           = $endedVal
+                    durationSec     = $durVal
+                    exitCode        = $exitVal
+                    outputFile      = $existing.outputFile
+                    pid             = $existing.pid
+                    denied_actions  = $existing.denied_actions
+                    conversation_id = $existing.conversation_id
+                    note            = $noteVal
+                    evidence        = $evVal
+                }
+                if (-not (Write-RunLine $updated)) {
+                    throw 'Could not write the run log, so nothing was logged.'
+                }
+                Write-Output "Logged $($existing.id)"
+            } else {
+                $toolNorm = if ($Tool) { $Tool.Trim().ToLowerInvariant() } else { '' }
+                if ($toolNorm -notin @('claude', 'agy-swarm', 'agy', 'codex')) {
+                    throw 'log needs -Tool claude, agy-swarm, agy or codex.'
+                }
+                $cleanJob = (Clear-ControlChars $Job).Trim()
+                if ([string]::IsNullOrWhiteSpace($cleanJob)) {
+                    throw 'log requires -Job <job>.'
+                }
+                $cleanNote = (Clear-ControlChars $Note).Trim()
+                if ([string]::IsNullOrWhiteSpace($cleanNote)) {
+                    throw 'log requires -Note "<text>".'
+                }
+                $now = Get-Date
+                $newId = New-RunId
+                $evVal = if (-not [string]::IsNullOrWhiteSpace($Evidence)) { Resolve-FullPath $Evidence } else { $null }
+                $record = [ordered]@{
+                    id              = $newId
+                    status          = $effectiveState
+                    tool            = $toolNorm
+                    job             = $cleanJob
+                    model           = ''
+                    effort          = ''
+                    subject         = Format-ShortText $cleanNote 160
+                    cwd             = (Get-Location).ProviderPath
+                    started         = $now.ToString('o')
+                    ended           = if ($effectiveState -eq 'running') { $null } else { $now.ToString('o') }
+                    durationSec     = if ($effectiveState -eq 'running') { $null } else { 0.0 }
+                    exitCode        = $null
+                    outputFile      = $null
+                    pid             = $null
+                    denied_actions  = $null
+                    conversation_id = $null
+                    note            = Format-ShortText $cleanNote 200
+                    evidence        = $evVal
+                }
+                if (-not (Write-RunLine $record)) {
+                    throw 'Could not write the run log, so nothing was logged.'
+                }
+                Write-Output "Logged $newId"
+            }
         }
         'models' {
             Test-ModelAge
@@ -840,6 +2494,7 @@ try {
                     Write-ModelTable (Get-ModelConfig)
                 }
                 'detect' {
+                    Assert-SafeOutPath $Out
                     $cfg = Get-ModelConfig
                     $todayStr = (Get-Date).ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
 
@@ -1005,7 +2660,14 @@ try {
             throw "Unknown subcommand: $Command"
         }
     }
+    if ($script:Run) { Complete-Run 'done' 0 '' }
 } catch {
+    $errMsg = if ($_.Exception.Message) { ($_.Exception.Message -split '\r?\n')[0] } else { '' }
+    Complete-Run 'failed' 1 $errMsg
     Write-Error $_.Exception.Message
     exit 1
+} finally {
+    if ($script:Run -and -not $script:RunClosed) {
+        Complete-Run 'interrupted' 1 'Stopped before it finished (Ctrl+C).'
+    }
 }

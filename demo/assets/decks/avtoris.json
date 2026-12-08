@@ -1729,7 +1729,7 @@
       "layout": "pic-text",
       "background": { "type": "theme", "value": "" },
       "transition": { "type": "fade", "duration": 500 },
-      "notes": "Closing slide inviting the audience to share what they need for a fixed offer before work begins, with clickable links to avtoris.studio/contact, avtoris.studio, ayaan.khan@avtoris.studio and djordje.mojsilovic@avtoris.studio.",
+      "notes": "Closing slide inviting the audience to share what they need for a fixed offer before work begins, with clickable links to avtoris.studio/contact and avtoris.studio.",
       "elements": [
         {
           "id": "av-10-mark",
@@ -1846,9 +1846,7 @@
           "text": [
             { "text": "avtoris.studio", "bold": true, "italic": false, "underline": false, "color": "theme-accent", "href": "https://www.avtoris.studio" },
             { "text": "\n", "bold": false, "italic": false, "underline": false, "color": null },
-            { "text": "ayaan.khan@avtoris.studio", "bold": false, "italic": false, "underline": false, "color": null, "href": "mailto:ayaan.khan@avtoris.studio" },
-            { "text": "\n", "bold": false, "italic": false, "underline": false, "color": null },
-            { "text": "djordje.mojsilovic@avtoris.studio", "bold": false, "italic": false, "underline": false, "color": null, "href": "mailto:djordje.mojsilovic@avtoris.studio" }
+            { "text": "avtoris.studio/contact", "bold": false, "italic": false, "underline": false, "color": null, "href": "https://www.avtoris.studio/contact" }
           ],
           "fontSize": 25,
           "lineHeight": 1.65,

@@ -1,22 +1,7 @@
 /* Shared 1600x900 Slide Rendering Styles
  * Used identically by Editor Canvas, Thumbnails, Home Deck Cards, and Present View.
+ * Inter Tight @font-face declarations live at the top of app.css so both chrome and slides can use them.
  */
-
-/* Inter Tight (SIL OFL 1.1, see assets/fonts/OFL.txt), bundled so the Alpine Sand theme looks right offline. */
-@font-face {
-  font-family: "Inter Tight";
-  src: url("../assets/fonts/InterTight-latin.woff2") format("woff2");
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Inter Tight";
-  src: url("../assets/fonts/InterTight-latin-italic.woff2") format("woff2");
-  font-weight: 400 700;
-  font-style: italic;
-  font-display: swap;
-}
 
 .slide-frame {
   position: relative;

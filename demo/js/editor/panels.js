@@ -191,6 +191,8 @@ export function mountEditor(rootEl, initialDeck, { navigate, initialSlideIndex =
     if (savedRev < changeRev) {
       await runSave();
     }
+    // false = the latest changes are still unsaved (the caller decides whether to leave)
+    return savedRev >= changeRev;
   }
 
   // History
@@ -413,7 +415,7 @@ export function mountEditor(rootEl, initialDeck, { navigate, initialSlideIndex =
     id: 'present-btn',
     type: 'button',
     className: 'btn btn-primary split-main',
-    onClick: () => startPresenting(activeSlideIndex)
+    onClick: () => startPresenting(0)
   }, icon('play'), el('span', {}, 'Present'));
 
   const presentCaretBtn = el('button', {
@@ -506,7 +508,17 @@ export function mountEditor(rootEl, initialDeck, { navigate, initialSlideIndex =
   mobileMoreBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const cur = getColorMode();
+    const isNarrowHeader = typeof window.matchMedia === 'function'
+      && window.matchMedia('(max-width: 360px)').matches;
+    const undoRedoItems = isNarrowHeader
+      ? [
+          { label: 'Undo', icon: 'undo', disabled: !history.canUndo(), onSelect: runUndo },
+          { label: 'Redo', icon: 'redo', disabled: !history.canRedo(), onSelect: runRedo },
+          { separator: true }
+        ]
+      : [];
     openMenu(mobileMoreBtn, [
+      ...undoRedoItems,
       {
         label: 'Design',
         restoreFocus: false,

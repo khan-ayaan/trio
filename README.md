@@ -2,7 +2,7 @@
 
 # Trio
 
-By Ayaan Khan ([@Ayaan-software1](https://github.com/Ayaan-software1)).
+By Ayaan Khan ([@khan-ayaan](https://github.com/khan-ayaan)).
 
 Trio is a way of splitting coding work between three AI tools so that each does the part it's cheapest or best at:
 
@@ -44,7 +44,7 @@ You need Windows with PowerShell 7.3 or newer, Claude Code, and accounts for the
    ```powershell
    (Get-ChildItem "$env:LOCALAPPDATA\OpenAI\Codex\bin\*\codex.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
    ```
-3. Copy the three skills into Claude Code:
+3. Copy the skills into Claude Code:
    ```powershell
    Copy-Item -Recurse skills\* "$HOME\.claude\skills\"
    ```
@@ -73,7 +73,29 @@ pwsh scripts/trio.ps1 models set -Swarm off                   # stop suggesting 
 
 Output goes to `.trio/`. `build` exits with an error if agy reports denied actions. That matters because a headless agy run can report `SUCCESS` after writing nothing at all; it happened on the first run of this project.
 
+## Who is working
+
+Every `trio.ps1` job (build, review, test, image, fix, check) writes a line to `.trio/runs.jsonl` when it starts and another when it ends: tool, job, model, effort, duration, exit code and the report file. A run whose process is gone without an end line shows as interrupted.
+
+```powershell
+pwsh scripts/trio.ps1 status                    # what is running now, and the last 10 runs
+pwsh scripts/trio.ps1 dashboard -Open -Watch    # a page in the browser that updates every 5 seconds
+pwsh scripts/trio.ps1 log -Tool claude -Job plan -Note "Wrote the brief"   # log a step Trio did not run
+```
+
+Run `status` and `dashboard` from the project folder. In a folder with no log they show the trio repo's own log and say so.
+
+Calls that skip `trio.ps1` (running `agy` or `codex` by hand, or agy Swarm) are not logged unless you add them with `log`: `log -Tool codex -Job review -Note "..." -State running` prints an id, and `log -Id <id> -State done` closes it.
+
+## The design-audit skill
+
+[`skills/design-audit/`](skills/design-audit/) is a usability-first audit for web pages and apps. Claude walks real tasks in a browser at desktop and mobile width, checks accessibility first, and reports at most 15 findings it actually observed, each with a fix. It draws on nine design books, kept as short skill files in [`skills/design-audit/books/`](skills/design-audit/books/): Krug and Nielsen's heuristics, *The Design of Everyday Things*, *Refactoring UI*, web typography, microinteractions, *Lean UX*, Apple's interface guidelines, a design review in the style of Steve Jobs, and the criteria award sites like Awwwards judge by. Codex fact-checked every book file against its source and the wrong claims were fixed. Ask for "a design audit" or "a usability review" to start it.
+
+The book files are adapted from [wondelai/skills](https://github.com/wondelai/skills) (commit `436074a`) under the MIT License; the original notice is in [`skills/design-audit/LICENSE-wondelai`](skills/design-audit/LICENSE-wondelai).
+
 ## The demo: Oratis
+
+Try it live at **[trio.ayaankhan.dev](https://trio.ayaankhan.dev)**.
 
 [`demo/`](demo/) is a slide editor that runs in the browser. It's plain HTML, CSS and JavaScript modules, with no build step, no dependencies and no network requests. The three tools built it together: Claude Code wrote the spec and tested every phase in a browser, agy wrote the code, and Codex reviewed it and made every image in it.
 
@@ -106,12 +128,14 @@ Then go to http://127.0.0.1:8000. It needs the local server: the app uses JavaSc
 
 ## License
 
-Copyright (C) 2026 Ayaan Khan ([@Ayaan-software1](https://github.com/Ayaan-software1)).
+Copyright (C) 2026 Ayaan Khan ([@khan-ayaan](https://github.com/khan-ayaan)).
 
 Trio is free software under the [GNU General Public License v3.0](LICENSE). You can use it, change it and share it, including commercially. If you share it or anything built from it, you have to:
 
-- keep the credit: "Based on Trio by Ayaan Khan (@Ayaan-software1)" in your README and, if there's a UI, in the UI,
+- keep the credit: "Based on Trio by Ayaan Khan (@khan-ayaan)" in your README and, if there's a UI, in the UI,
 - say what you changed,
 - publish your source under the same license.
+
+Parts by others keep their own licenses: the book files in `skills/design-audit/books/` come from wondelai/skills (MIT, see [`LICENSE-wondelai`](skills/design-audit/LICENSE-wondelai)), and the Inter Tight font is under the SIL Open Font License ([`demo/assets/fonts/OFL.txt`](demo/assets/fonts/OFL.txt)).
 
 The exact terms are in [LICENSE](LICENSE) and [NOTICE](NOTICE).

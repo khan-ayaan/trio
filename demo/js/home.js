@@ -220,10 +220,10 @@ export function mountHome(rootEl, { navigate }) {
     el('p', { className: 'home-footer-text' },
       'Oratis is open source. Built with Trio by Ayaan Khan (',
       el('a', {
-        href: 'https://github.com/Ayaan-software1',
+        href: 'https://github.com/khan-ayaan',
         target: '_blank',
         rel: 'noopener'
-      }, '@Ayaan-software1'),
+      }, '@khan-ayaan'),
       ')'
     )
   );
@@ -235,6 +235,29 @@ export function mountHome(rootEl, { navigate }) {
     footer
   );
 
+  function setHeadingTag(sectionEl, headingId, text, tagName) {
+    const existing = sectionEl.querySelector(`#${headingId}`);
+    if (existing && existing.tagName.toLowerCase() === tagName) return;
+    const next = el(tagName, { id: headingId, className: 'home-section-title' }, text);
+    if (existing) {
+      existing.replaceWith(next);
+    } else {
+      sectionEl.prepend(next);
+    }
+  }
+
+  function syncSectionOrder(hasDecks) {
+    if (hasDecks) {
+      setHeadingTag(decksSection, 'home-decks-heading', 'Your presentations', 'h1');
+      setHeadingTag(showcaseSection, 'home-showcase-heading', 'Showcase', 'h2');
+      homeContainer.replaceChildren(decksSection, startSection, showcaseSection, footer);
+    } else {
+      setHeadingTag(showcaseSection, 'home-showcase-heading', 'Showcase', 'h1');
+      setHeadingTag(decksSection, 'home-decks-heading', 'Your presentations', 'h2');
+      homeContainer.replaceChildren(showcaseSection, startSection, decksSection, footer);
+    }
+  }
+
   const main = el('main', { className: 'home-main' }, homeContainer);
 
   const shell = el('div', { className: 'home-shell' }, topbar, main);
@@ -243,6 +266,8 @@ export function mountHome(rootEl, { navigate }) {
   async function refreshDecks() {
     const decks = await listDecks();
     if (destroyed) return;
+
+    syncSectionOrder(decks.length > 0);
 
     if (decks.length === 0) {
       decksHost.replaceChildren(

@@ -102,6 +102,10 @@ Claude does not do the bulk work itself while this mode is in use. `scripts/trio
 
    If a step had no tool run, write the tool as "Claude" or "skipped". Don't leave it out.
 
+   Every `trio.ps1` job is logged in `.trio/runs.jsonl` with its tool, model, duration, result and
+   report file, so fill the table from `pwsh scripts/trio.ps1 status` or that file. Log your own steps
+   and a Swarm the user started with `trio.ps1 log -Tool claude|agy-swarm -Job <job> -Note "..."`.
+
 ## Big tasks: agy Swarm (the user starts it)
 agy's `/swarm` turns one agy chat into a coordinator that splits a task into pieces, runs a worker
 per piece at the same time, and adds a `@verifier` that reads diffs and runs tests. It is strong on

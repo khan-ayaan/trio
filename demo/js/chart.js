@@ -12,7 +12,32 @@ function truncateLabel(str, maxLen = 14) {
 function formatVal(v) {
   const n = Number(v);
   if (!Number.isFinite(n)) return '0';
-  return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
+  // Six significant digits, so small ticks (0.001, 0.002) don't all show as 0.
+  return Number.isInteger(n) ? String(n) : String(Number(n.toPrecision(6)));
+}
+
+function computeNiceAxis(dataMax) {
+  // Values below 1e-6 would underflow the step to 0 and loop forever.
+  const safeMax = Number.isFinite(dataMax) && dataMax > 0 ? Math.max(dataMax, 1e-6) : 10;
+  const targetStep = safeMax / 4;
+  const exp = Math.floor(Math.log10(targetStep));
+  const mag = 10 ** exp;
+  const norm = targetStep / mag;
+  let mult = 10;
+  for (const m of [1, 2, 2.5, 5, 10]) {
+    if (norm <= m + 1e-12) {
+      mult = m;
+      break;
+    }
+  }
+  const step = Number((mult * mag).toPrecision(12));
+  const intervals = Math.max(2, Math.ceil((safeMax / step) - 1e-12));
+  const axisMax = Number((intervals * step).toPrecision(12));
+  const ticks = [];
+  for (let i = 0; i <= intervals; i += 1) {
+    ticks.push(Number((i * step).toPrecision(12)));
+  }
+  return { axisMax, step, ticks };
 }
 
 export function renderChartSvg(chartModel, theme) {
@@ -35,10 +60,10 @@ export function renderChartSvg(chartModel, theme) {
     'aria-label': `${chartModel?.title ? `${chartModel.title} ` : ''}${kind} chart`
   });
 
-  let maxVal = 10;
+  let dataMax = 0;
   for (const r of rows) {
     const v = Math.max(0, Number(r?.value) || 0);
-    if (v > maxVal) maxVal = v;
+    if (v > dataMax) dataMax = v;
   }
 
   if (kind === 'pie') {
@@ -126,17 +151,19 @@ export function renderChartSvg(chartModel, theme) {
   const plotH = H - padTop - padBottom;
   const baseY = padTop + plotH;
 
-  // 4 horizontal gridlines
-  for (let step = 0; step <= 3; step += 1) {
-    const frac = step / 3;
+  const { axisMax, ticks } = computeNiceAxis(dataMax > 0 ? dataMax : 10);
+
+  // Horizontal gridlines & nice axis ticks
+  ticks.forEach((tickVal, idx) => {
+    const frac = tickVal / axisMax;
     const y = Math.round(baseY - frac * plotH);
     svgRoot.appendChild(svg('line', {
       x1: padLeft,
       y1: y,
       x2: W - padRight,
       y2: y,
-      stroke: step === 0 ? muted : border,
-      'stroke-width': step === 0 ? 2 : 1.2
+      stroke: idx === 0 ? muted : border,
+      'stroke-width': idx === 0 ? 2 : 1.2
     }));
     const tick = svg('text', {
       x: padLeft - 10,
@@ -145,22 +172,22 @@ export function renderChartSvg(chartModel, theme) {
       'font-size': '16',
       fill: muted
     });
-    tick.textContent = formatVal((maxVal * step) / 3);
+    tick.textContent = formatVal(tickVal);
     svgRoot.appendChild(tick);
-  }
+  });
 
   const count = rows.length;
   const slotW = plotW / Math.max(1, count);
 
   if (kind === 'bar') {
     const barW = Math.min(86, Math.max(20, slotW * 0.56));
+    const barColor = palette[0];
     rows.forEach((r, i) => {
       const val = Math.max(0, Number(r.value) || 0);
-      const barH = Math.round((val / maxVal) * plotH);
+      const barH = Math.round((val / axisMax) * plotH);
       const cx = padLeft + slotW * (i + 0.5);
       const x = Math.round(cx - barW / 2);
       const y = baseY - barH;
-      const color = palette[i % palette.length];
 
       if (barH > 0) {
         svgRoot.appendChild(svg('rect', {
@@ -169,7 +196,7 @@ export function renderChartSvg(chartModel, theme) {
           width: Math.round(barW),
           height: barH,
           rx: 6,
-          fill: color
+          fill: barColor
         }));
       }
 
@@ -203,7 +230,7 @@ export function renderChartSvg(chartModel, theme) {
   const pts = rows.map((r, i) => {
     const val = Math.max(0, Number(r.value) || 0);
     const cx = count === 1 ? padLeft + plotW / 2 : padLeft + slotW * (i + 0.5);
-    const cy = baseY - (val / maxVal) * plotH;
+    const cy = baseY - (val / axisMax) * plotH;
     return { x: Math.round(cx), y: Math.round(cy), val, label: r.label };
   });
 

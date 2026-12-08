@@ -82,7 +82,7 @@ function buildColorPickerPopover(popEl, close, {
 
   const resolvedHex = (() => {
     const c = resolveColorToken(currentColor, theme, 'text');
-    return /^#[0-9a-fA-F]{6}$/.test(c) ? c : '#0F766E';
+    return /^#[0-9a-fA-F]{6}$/.test(c) ? c : (theme?.accent || '#0D6E63');
   })();
 
   const customInput = el('input', {

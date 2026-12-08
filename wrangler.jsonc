@@ -1,0 +1,14 @@
+// Hosts the Oratis demo (demo/) on Cloudflare at https://trio.ayaankhan.dev
+// Deploy: npx wrangler deploy
+{
+  "name": "trio",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./demo"
+  },
+  "routes": [
+    { "pattern": "trio.ayaankhan.dev", "custom_domain": true }
+  ],
+  "workers_dev": false,
+  "preview_urls": false
+}

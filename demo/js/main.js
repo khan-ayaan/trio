@@ -1,5 +1,5 @@
 import { initStore, initColorMode, getDeck, deleteDeck } from './store.js';
-import { closeAllOverlays, showToast } from './ui.js';
+import { closeAllOverlays, showToast, confirmDialog } from './ui.js';
 import './table.js';
 import './chart.js';
 import { mountHome } from './home.js';
@@ -10,6 +10,7 @@ import { mountPresenterView } from './presenter.js';
 const appRoot = document.getElementById('app-root');
 let activeView = null;
 let routeSequence = 0;
+let currentHash = '#/home';
 
 function parseHash() {
   const raw = (location.hash || '#/home').replace(/^#/, '');
@@ -46,6 +47,7 @@ async function renderRoute() {
   closeAllOverlays(false);
 
   const route = parseHash();
+  const targetHash = location.hash || '#/home';
   const prevId = activeView?.getDeckId?.();
   const dropUntouched = Boolean(
     activeView?.isUntouchedEphemeral?.() &&
@@ -54,7 +56,20 @@ async function renderRoute() {
   );
 
   if (!dropUntouched && activeView?.flushSave) {
-    await activeView.flushSave();
+    const saved = await activeView.flushSave();
+    if (saved === false) {
+      const leave = await confirmDialog({
+        title: 'Changes not saved',
+        message: "Your latest changes couldn't be saved in this browser. If you leave now, they are lost.",
+        confirmLabel: 'Leave anyway'
+      });
+      if (seq !== routeSequence) return;
+      if (!leave) {
+        // Stay in the editor: put the old address back without triggering another route change.
+        history.replaceState(null, '', currentHash);
+        return;
+      }
+    }
   }
   activeView?.destroy?.();
   activeView = null;
@@ -64,6 +79,7 @@ async function renderRoute() {
   }
 
   if (seq !== routeSequence) return;
+  currentHash = targetHash;
 
   if (route.view === 'edit' || route.view === 'present' || route.view === 'presenter') {
     const deck = await getDeck(route.deckId);

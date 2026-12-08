@@ -7,8 +7,8 @@
     </mask>
   </defs>
   <g mask="url(#o)">
-    <rect x="4" y="4" width="44" height="44" rx="12" fill="#2DD4BF"/>
-    <rect x="10" y="10" width="44" height="44" rx="12" fill="#F4F4F5"/>
-    <rect x="16" y="16" width="44" height="44" rx="12" fill="#2DD4BF"/>
+    <rect x="4" y="4" width="44" height="44" rx="12" fill="#3FCFB2"/>
+    <rect x="10" y="10" width="44" height="44" rx="12" fill="#EEF2F0"/>
+    <rect x="16" y="16" width="44" height="44" rx="12" fill="#3FCFB2"/>
   </g>
 </svg>
