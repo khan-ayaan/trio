@@ -95,7 +95,7 @@ The book files are adapted from [wondelai/skills](https://github.com/wondelai/sk
 
 ## The demo: Oratis
 
-Try it live at **[trio.ayaankhan.dev](https://trio.ayaankhan.dev)**.
+Try it live at **[trio.ayaankhan.dev](https://trio.ayaankhan.dev)**. Oratis now has its own repo, [khan-ayaan/oratis](https://github.com/khan-ayaan/oratis), which is where it is developed and deployed from; `demo/` here is the version the build log describes.
 
 [`demo/`](demo/) is a slide editor that runs in the browser. It's plain HTML, CSS and JavaScript modules, with no build step, no dependencies and no network requests. The three tools built it together: Claude Code wrote the spec and tested every phase in a browser, agy wrote the code, and Codex reviewed it and made every image in it.
 
