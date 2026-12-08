@@ -10,7 +10,7 @@ Trio is a way of splitting coding work between three AI tools so that each does 
 - Antigravity (`agy`, from Google) writes the code.
 - Codex (from OpenAI) reviews what agy wrote, takes over bugs agy can't fix, and draws the images.
 
-The repo holds the two Claude Code skills that set this up, a PowerShell helper that wraps the CLI calls, and a demo app: Oratis, a slide editor that runs in your browser. The three tools built all of it together, and [docs/build-log.md](docs/build-log.md) records who did what, including the parts that went wrong.
+The repo holds the two Claude Code skills that set this up, a PowerShell helper that wraps the CLI calls, and the story of Oratis, a slide editor that runs in your browser and now has [its own repo](https://github.com/khan-ayaan/oratis). The three tools built all of it together, and [docs/build-log.md](docs/build-log.md) records who did what, including the parts that went wrong.
 
 <p align="center"><img src="assets/roles.png" alt="Three stations: a planner with a blueprint, a builder with blocks and a wrench, a reviewer with a checklist and magnifying glass. An arrow loops from the reviewer back to the builder." width="80%"></p>
 
@@ -95,32 +95,9 @@ The book files are adapted from [wondelai/skills](https://github.com/wondelai/sk
 
 ## The demo: Oratis
 
-Try it live at **[trio.ayaankhan.dev](https://trio.ayaankhan.dev)**. Oratis now has its own repo, [khan-ayaan/oratis](https://github.com/khan-ayaan/oratis), which is where it is developed and deployed from; `demo/` here is the version the build log describes.
+Oratis is the slide editor the three tools built together: Claude Code wrote the spec and tested every phase in a browser, agy wrote the code, and Codex reviewed it and made every image in it. It now lives in its own repo, **[khan-ayaan/oratis](https://github.com/khan-ayaan/oratis)**, and you can try it live at **[trio.ayaankhan.dev](https://trio.ayaankhan.dev)**.
 
-[`demo/`](demo/) is a slide editor that runs in the browser. It's plain HTML, CSS and JavaScript modules, with no build step, no dependencies and no network requests. The three tools built it together: Claude Code wrote the spec and tested every phase in a browser, agy wrote the code, and Codex reviewed it and made every image in it.
-
-What it does:
-
-- **Home**: start blank, from one of 4 templates (pitch, school project, travel story, product launch), or open one of the 2 showcase decks. A copy you open only shows up under "Your presentations" once you change something. Your decks are listed with rename, duplicate, export and delete. Light, dark or system appearance.
-- **Editing**: text, shapes, pictures, tables and charts (bar, line, pie). Move, resize, rotate, snap, nudge with the arrow keys, multi-select, copy and paste, undo and redo for everything. A floating toolbar formats whatever is selected.
-- **Design**: 5 slide themes, each with its own background image, plus a solid colour or your own picture per slide. Transitions: fade, push or zoom. Text can carry links (https and email only) that you can click while presenting.
-- **Pictures**: upload your own, or pick one of 10 from the built-in image library.
-- **Present**: full screen, with arrow keys, B for a black screen, a slide number plus Enter to jump, and Esc to leave. Presenter view opens a second window with the next slide, your notes, a timer and a clock, and the two windows stay in sync.
-- **Export**: PDF through the print dialog (one 16:9 slide per page), PNG at 1600×900, and `.oratis.json`, which carries the pictures inside it and imports back as a new deck. Older `.trio.json` files still import.
-- **Saving**: decks and pictures stay in your browser (IndexedDB) and save as you work. If the browser can't store them, the app tells you so.
-- **Small screens**: on a phone, the slide list becomes a strip under the slide and the tools move to a bar at the bottom.
-
-The showcase deck, **"How Trio was built"**, is the story of this repo told with the editor itself: the roles, the workflow, a table of real bugs Codex caught, and a chart of how long each step took. Every number in it comes from the build log.
-
-The second showcase deck, **"Avtoris: studio intro"**, introduces Avtoris, the studio behind this repo, in its own colours (the Alpine Sand theme) and its own font, Inter Tight, which ships with the app under the SIL Open Font License ([`demo/assets/fonts/OFL.txt`](demo/assets/fonts/OFL.txt)).
-
-To run it, serve the folder and open it in a browser:
-
-```powershell
-python -m http.server 8000 --bind 127.0.0.1 --directory demo
-```
-
-Then go to http://127.0.0.1:8000. It needs the local server: the app uses JavaScript modules, and browsers don't load those from a `file://` page.
+Its showcase deck, **"How Trio was built"**, tells the story of this repo with the editor itself: the roles, the workflow, a table of real bugs Codex caught, and a chart of how long each step took. Every number in it comes from the build log. The paths in `docs/` (`demo/...`) refer to where the app lived while it was built here.
 
 ## Build log
 
@@ -136,6 +113,6 @@ Trio is free software under the [GNU General Public License v3.0](LICENSE). You 
 - say what you changed,
 - publish your source under the same license.
 
-Parts by others keep their own licenses: the book files in `skills/design-audit/books/` come from wondelai/skills (MIT, see [`LICENSE-wondelai`](skills/design-audit/LICENSE-wondelai)), and the Inter Tight font is under the SIL Open Font License ([`demo/assets/fonts/OFL.txt`](demo/assets/fonts/OFL.txt)).
+Parts by others keep their own licenses: the book files in `skills/design-audit/books/` come from wondelai/skills (MIT, see [`LICENSE-wondelai`](skills/design-audit/LICENSE-wondelai)).
 
 The exact terms are in [LICENSE](LICENSE) and [NOTICE](NOTICE).
